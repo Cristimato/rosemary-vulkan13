@@ -17,10 +17,11 @@ clang   $CF -Wall -Wno-unused-result -DBCN_DEFAULT=${BCN_DEFAULT:-1} $DEFS -c sh
 clang   $CF -Wall -c clipcull.c -o "$O/clipcull.o"
 clang   $CF -Wall -c spvemu.c -o "$O/spvemu.o"
 clang   $CF -Wall -c hud.c -o "$O/hud.o"
+clang   $CF -Wall -c hudrp.c -o "$O/hudrp.o"
 clang   $CF -Wall -c compat.c -o "$O/compat.o"
 clang++ $CF -std=c++17 -fvisibility-inlines-hidden -I"$SPVT/include" -c spvfix.cpp -o "$O/spvfix.o"
 mkdir -p "$(dirname "$OUT")"
-clang++ -shared -o "$OUT" "$O/shim.o" "$O/clipcull.o" "$O/spvemu.o" "$O/hud.o" "$O/compat.o" "$O/spvfix.o" \
+clang++ -shared -o "$OUT" "$O/shim.o" "$O/clipcull.o" "$O/spvemu.o" "$O/hud.o" "$O/hudrp.o" "$O/compat.o" "$O/spvfix.o" \
   "$SPVT/build/source/opt/libSPIRV-Tools-opt.a" "$SPVT/build/source/libSPIRV-Tools.a" \
   -static-libstdc++ -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,--no-undefined \
   -Wl,-soname,"$SONAME" -Wl,-z,max-page-size=16384 -ldl -llog

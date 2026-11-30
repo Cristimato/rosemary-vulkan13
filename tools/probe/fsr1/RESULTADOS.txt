@@ -1,0 +1,50 @@
+# fsr1 — Mali-G76 MC4 fixa em 955 MHz, HAL r49 direta, 2026-11-27 (tela desligada, 35 °C)
+# comando: su; echo 955000 > /proc/gpufreq/gpufreq_opp_freq; LD_LIBRARY_PATH=/vendor/lib64/hw:/vendor/lib64:/vendor/lib64/mt6785 ./fsr1 /vendor/lib64/hw/vulkan.r49.so <dir>
+Mali-G76 | timestamps sim (período 76.92 ns, 64 bits)
+
+caso                   passe        GPU ms parede ms  PSNR dB  nitidez
+960x540->1280x720      nativo            -         -      ref    11.13
+960x540->1280x720      bilinear      0.397     0.304    29.64     7.09
+960x540->1280x720      easu          8.259     4.270    30.57     8.44
+960x540->1280x720      easu16        7.819     4.042    30.57     8.44
+960x540->1280x720                                       68.28           (easu16 contra easu)
+960x540->1280x720      easuf         8.465     4.369    30.57     8.44
+960x540->1280x720                                       99.00           (easuf contra easu)
+960x540->1280x720      easuf16       9.152     4.714    31.03     8.55
+960x540->1280x720                                       41.94           (easuf16 contra easu)
+960x540->1280x720      rcas          2.638     1.450    30.25    10.72
+1280x720->1920x1080    nativo            -         -      ref     7.49
+1280x720->1920x1080    bilinear      0.760     0.506    30.37     4.39
+1280x720->1920x1080    easu         18.307     9.287    31.66     5.45
+1280x720->1920x1080    easu16       17.303     8.786    31.66     5.43
+1280x720->1920x1080                                     64.89           (easu16 contra easu)
+1280x720->1920x1080    easuf        18.652     9.460    31.66     5.45
+1280x720->1920x1080                                     99.00           (easuf contra easu)
+1280x720->1920x1080    easuf16      20.148    10.213    32.67     5.53
+1280x720->1920x1080                                     43.06           (easuf16 contra easu)
+1280x720->1920x1080    rcas          5.822     3.053    31.37     7.08
+1200x540->2400x1080    nativo            -         -      ref     6.71
+1200x540->2400x1080    bilinear      0.883     0.553    28.13     3.11
+1200x540->2400x1080    easu         22.713    11.501    29.01     4.32
+1200x540->2400x1080    easu16       21.558    10.913    29.01     4.32
+1200x540->2400x1080                                     68.86           (easu16 contra easu)
+1200x540->2400x1080    easuf        23.125    11.700    29.01     4.32
+1200x540->2400x1080                                     99.00           (easuf contra easu)
+1200x540->2400x1080    easuf16      25.065    12.673    29.49     4.16
+1200x540->2400x1080                                     43.45           (easuf16 contra easu)
+1200x540->2400x1080    rcas          7.250     3.767    28.85     5.81
+1600x720->2400x1080    nativo            -         -      ref     6.71
+1600x720->2400x1080    bilinear      0.949     0.593    30.64     4.02
+1600x720->2400x1080    easu         22.843    11.557    31.63     4.87
+1600x720->2400x1080    easu16       21.583    10.931    31.62     4.85
+1600x720->2400x1080                                     64.91           (easu16 contra easu)
+1600x720->2400x1080    easuf        23.273    11.772    31.63     4.87
+1600x720->2400x1080                                     99.00           (easuf contra easu)
+1600x720->2400x1080    easuf16      25.127    12.699    32.57     4.98
+1600x720->2400x1080                                     43.48           (easuf16 contra easu)
+1600x720->2400x1080    rcas          7.246     3.763    31.32     6.45
+
+parede ms = tempo de parede por passe (mediana de 15 command buffers de 20 passes; inclui o envio).
+GPU ms = timestamps x timestampPeriod informado pelo driver (na G76 sai ~2x a parede: período provavelmente errado).
+PSNR contra a cena nativa.
+rcas: PSNR/nitidez da saída EASU+RCAS. nitidez = |laplaciano| médio da luma (nativo = alvo).
