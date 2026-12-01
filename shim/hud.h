@@ -24,7 +24,7 @@ extern long long hud_wait_ns;   /* tempo bloqueado esperando a GPU (fences/semá
 /* ---- render passes (hudrp.c, v6) ---- */
 /* load: 0 = não carrega, 1 = LOAD (lê da RAM), 2 = CLEAR; store: 1 = STORE (grava na RAM) */
 typedef struct { VkFormat f; uint8_t load, store, sload, sstore, samples; } HudAtt;
-typedef struct { double passes, loads, stores, clears, load_mb, store_mb, copies, barriers; } HudRp;
+typedef struct { double passes, loads, stores, clears, load_mb, store_mb, copies, barriers, merges, splits; } HudRp;
 extern volatile unsigned hud_copies, hud_barriers;
 void hudrp_init(const char *csv_path);
 void hudrp_renderpass(VkRenderPass rp, uint32_t n, const HudAtt *a);
@@ -55,3 +55,27 @@ void tr_barrier(VkCommandBuffer cb, uint32_t src, uint32_t dst, uint32_t nm, uin
 void tr_barrier2(VkCommandBuffer cb, const VkDependencyInfo *di);
 void tr_copy(VkCommandBuffer cb, const char *kind, uint64_t src, uint64_t dst);
 void tr_note(VkCommandBuffer cb, const char *what, uint32_t n);
+/* conteúdo dos descriptor sets (só imagens) p/ o trace dizer o que cada pass lê como textura */
+void hudds_write(uint32_t n, const VkWriteDescriptorSet *w, VkDescriptorSet dst_override);
+void hudds_copy(uint32_t n, const VkCopyDescriptorSet *c);
+void hudds_tmpl(VkDescriptorSet set, uint32_t n, const VkDescriptorUpdateTemplateEntry *e, const void *data);
+/* junção de render passes (rpmerge.c, v6): chave merge=1 */
+extern int merge_on;
+extern volatile unsigned rpm_merges, rpm_splits;
+void rpm_rp1(VkRenderPass rp, const VkRenderPassCreateInfo *ci);
+void rpm_rp2(VkRenderPass rp, const VkRenderPassCreateInfo2 *ci);
+void rpm_rp_destroy(VkRenderPass rp);
+void rpm_fb(VkFramebuffer fb, const VkFramebufferCreateInfo *ci);
+void rpm_fb_destroy(VkFramebuffer fb);
+void rpm_cb_begin(VkCommandBuffer cb);
+void rpm_cb_end(VkCommandBuffer cb);
+void rpm_cb_free(VkCommandBuffer cb);
+void rpm_begin(VkCommandBuffer cb, const VkRenderPassBeginInfo *bi, VkSubpassContents c, int v2);
+void rpm_end(VkCommandBuffer cb);
+int rpm_barrier(VkCommandBuffer cb, VkPipelineStageFlags sm, VkPipelineStageFlags dm, VkDependencyFlags df,
+                uint32_t nm, uint32_t nb, uint32_t ni, const VkImageMemoryBarrier *ib);
+int rpm_barrier2(VkCommandBuffer cb, const VkDependencyInfo *di);
+void rpm_flush(VkCommandBuffer cb);
+void rpm_bind(VkCommandBuffer cb, VkPipelineBindPoint bp, uint32_t first, uint32_t n, const VkDescriptorSet *s);
+void rpm_draw(VkCommandBuffer cb);
+void tr_bind(VkCommandBuffer cb, VkPipelineBindPoint bp, uint32_t first, uint32_t n, const VkDescriptorSet *s);

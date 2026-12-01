@@ -177,6 +177,8 @@ void hudrp_second(unsigned frames, long long now_ns, HudRp *o) {
     o->store_mb = (double)__sync_lock_test_and_set(&rp_store_b, 0) / fr / 1e6;
     o->copies = (double)__sync_lock_test_and_set(&hud_copies, 0) / fr;
     o->barriers = (double)__sync_lock_test_and_set(&hud_barriers, 0) / fr;
+    o->merges = (double)__sync_lock_test_and_set(&rpm_merges, 0) / fr;
+    o->splits = (double)__sync_lock_test_and_set(&rpm_splits, 0) / fr;
     static unsigned long long fr_acc;
     fr_acc += frames;
     if (!rp_t0) rp_t0 = now_ns;
@@ -220,6 +222,9 @@ typedef struct {
     int in_pass, npass; unsigned draws, pipes, bar_in;
     int sc_ok; VkRect2D sc; int32_t bx0, by0, bx1, by1; int bbox_any, bbox_unk;
     uint64_t att[10]; int natt;
+    uint64_t patt[10]; int npatt;        /* anexos do pass anterior */
+    uint64_t bound[8];                   /* sets gráficos ligados */
+    uint64_t rd[48]; int nrd, rd_over;   /* imagens lidas como textura no pass atual */
     char *buf; size_t len, cap;
 } CbT;
 #define TR_MAXCB 512
@@ -322,10 +327,12 @@ void tr_present(void) {
     }
 }
 
+static int is_att(CbT *t, uint64_t img);
+static int is_patt(CbT *t, uint64_t img);
 #define TR_BEGIN(cb) if (!tr_on) return; pthread_mutex_lock(&tmu); CbT *t = tget(cb, 1); if (!t) { pthread_mutex_unlock(&tmu); return; }
 #define TR_END pthread_mutex_unlock(&tmu)
 
-void tr_bcb(VkCommandBuffer cb) { TR_BEGIN(cb) cbp(t, "BEGIN_CB\n"); TR_END; }
+void tr_bcb(VkCommandBuffer cb) { TR_BEGIN(cb) memset(t->bound, 0, sizeof t->bound); cbp(t, "BEGIN_CB\n"); TR_END; }
 void tr_ecb(VkCommandBuffer cb) { TR_BEGIN(cb) cbp(t, "END_CB (%d passes)\n", t->npass); TR_END; }
 void tr_submit(VkQueue q, uint32_t n, const VkCommandBuffer *c) {
     if (!tr_on) return;
@@ -337,7 +344,9 @@ void tr_submit(VkQueue q, uint32_t n, const VkCommandBuffer *c) {
 }
 static void pass_head(CbT *t, uint32_t w, uint32_t h, int32_t x, int32_t y, uint32_t ah, uint32_t aw) {
     (void)aw; (void)ah;
+    if (t->natt) { memcpy(t->patt, t->att, sizeof t->att); t->npatt = t->natt; }
     t->in_pass = 1; t->npass++; t->draws = t->pipes = t->bar_in = 0; t->bbox_any = t->bbox_unk = 0; t->natt = 0;
+    t->nrd = 0; t->rd_over = 0;
     cbp(t, "BEGIN_PASS #%d área %ux%u@%d,%d:", t->npass, w, h, x, y);
 }
 static void att_line(CbT *t, uint64_t img, VkFormat f, int L, int S) {
@@ -381,13 +390,28 @@ void tr_rp_end(VkCommandBuffer cb) {
     if (t->bbox_any) cbp(t, "  %u draws, %u pipelines, região desenhada (scissor) %d,%d-%d,%d%s, %u barreiras dentro\n",
                          t->draws, t->pipes, t->bx0, t->by0, t->bx1, t->by1, t->bbox_unk ? " (+draws sem scissor conhecido)" : "", t->bar_in);
     else cbp(t, "  %u draws, %u pipelines, região desenhada %s, %u barreiras dentro\n", t->draws, t->pipes, t->draws ? "desconhecida (scissor estático)" : "-", t->bar_in);
+    if (t->nrd) {
+        int own = 0, prev = 0;
+        cbp(t, "  lê como textura:");
+        for (int i = 0; i < t->nrd; i++) {
+            char nm[64]; iname(t->rd[i], nm, sizeof nm);
+            int a = is_att(t, t->rd[i]), p = is_patt(t, t->rd[i]);
+            own |= a; prev |= p;
+            cbp(t, " %s%s%s", nm, a ? "*ANEXO" : "", p ? "*ANT" : "");
+        }
+        cbp(t, "%s\n", t->rd_over ? " (+mais)" : "");
+        if (own) cbp(t, "  !! lê o PRÓPRIO anexo (feedback)\n");
+        if (prev) cbp(t, "  lê anexo do pass anterior (*ANT)\n");
+    } else if (t->draws) cbp(t, "  lê como textura: nada\n");
     cbp(t, "END_PASS\n");
     t->in_pass = 0;
     TR_END;
 }
+static void rd_collect(CbT *t);
 void tr_draw(VkCommandBuffer cb, uint32_t n) {
     TR_BEGIN(cb)
     t->draws += n;
+    if (t->in_pass) rd_collect(t);
     if (!t->in_pass) cbp(t, "DRAW fora de pass?\n");
     else if (t->sc_ok) {
         int32_t x0 = t->sc.offset.x, y0 = t->sc.offset.y, x1 = x0 + (int32_t)t->sc.extent.width, y1 = y0 + (int32_t)t->sc.extent.height;
@@ -401,6 +425,7 @@ void tr_scissor(VkCommandBuffer cb, uint32_t first, uint32_t n, const VkRect2D *
     TR_BEGIN(cb) if (first == 0 && n) { t->sc = r[0]; t->sc_ok = 1; } TR_END;
 }
 static int is_att(CbT *t, uint64_t img) { for (int i = 0; i < t->natt; i++) if (t->att[i] == img) return 1; return 0; }
+static int is_patt(CbT *t, uint64_t img) { for (int i = 0; i < t->npatt; i++) if (t->patt[i] == img) return 1; return 0; }
 void tr_barrier(VkCommandBuffer cb, uint32_t src, uint32_t dst, uint32_t nm, uint32_t nb, uint32_t ni, const VkImageMemoryBarrier *im) {
     TR_BEGIN(cb)
     if (t->in_pass) t->bar_in++;
@@ -438,3 +463,119 @@ void tr_copy(VkCommandBuffer cb, const char *kind, uint64_t src, uint64_t dst) {
     TR_END;
 }
 void tr_note(VkCommandBuffer cb, const char *what, uint32_t n) { TR_BEGIN(cb) cbp(t, "%s%s %u\n", t->in_pass ? "  " : "", what, n); TR_END; }
+
+/* ======================================================================
+ * Conteúdo dos descriptor sets (v6): só as imagens, para o trace dizer o que cada pass lê.
+ * Guardado sempre que o HUD está ligado (os sets costumam ser escritos antes da captura).
+ * ====================================================================== */
+#define DS_NB 4096
+#define DS_MAXE 256
+typedef struct DSe { uint32_t b, e; uint64_t img; } DSe;
+typedef struct DS { uint64_t k; struct DS *nx; uint32_t n, cap; DSe *x; } DS;
+static DS *ds_b[DS_NB];
+static unsigned ds_count;
+static pthread_mutex_t dmu = PTHREAD_MUTEX_INITIALIZER;
+
+static void ds_clear_all(void) {
+    for (unsigned i = 0; i < DS_NB; i++) { DS *d = ds_b[i]; while (d) { DS *n = d->nx; free(d->x); free(d); d = n; } ds_b[i] = NULL; }
+    ds_count = 0;
+}
+/* chamar com dmu travado */
+static DS *ds_get(uint64_t k, int create) {
+    unsigned h = hsh(k) & (DS_NB - 1);
+    for (DS *d = ds_b[h]; d; d = d->nx) if (d->k == k) return d;
+    if (!create) return NULL;
+    if (ds_count >= 200000) ds_clear_all();          /* teto de memória: começa de novo */
+    DS *d = calloc(1, sizeof *d); if (!d) return NULL;
+    d->k = k; d->nx = ds_b[h]; ds_b[h] = d; ds_count++;
+    return d;
+}
+static void ds_set(DS *d, uint32_t b, uint32_t e, uint64_t img) {
+    for (uint32_t i = 0; i < d->n; i++) if (d->x[i].b == b && d->x[i].e == e) { d->x[i].img = img; return; }
+    if (!img || d->n >= DS_MAXE) return;
+    if (d->n == d->cap) { uint32_t nc = d->cap ? d->cap * 2 : 8; DSe *x = realloc(d->x, nc * sizeof *x); if (!x) return; d->x = x; d->cap = nc; }
+    d->x[d->n].b = b; d->x[d->n].e = e; d->x[d->n].img = img; d->n++;
+}
+static int ds_is_img(VkDescriptorType t) {
+    return t == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER || t == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE ||
+           t == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE || t == VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT;
+}
+static uint64_t vimg(VkImageView v) {
+    if (!v) return 0;
+    pthread_mutex_lock(&mu); Ent *e = get(&m_view, (uint64_t)v); uint64_t r = e ? e->img : 0; pthread_mutex_unlock(&mu);
+    return r;
+}
+void hudds_write(uint32_t n, const VkWriteDescriptorSet *w, VkDescriptorSet over) {
+    if (!hud_on && !merge_on) return;
+    for (uint32_t i = 0; i < n; i++) {
+        if (!ds_is_img(w[i].descriptorType) || !w[i].pImageInfo) continue;
+        uint64_t imgs[64]; uint32_t c = w[i].descriptorCount < 64 ? w[i].descriptorCount : 64;
+        for (uint32_t j = 0; j < c; j++) imgs[j] = vimg(w[i].pImageInfo[j].imageView);
+        pthread_mutex_lock(&dmu);
+        DS *d = ds_get((uint64_t)(over ? over : w[i].dstSet), 1);
+        if (d) for (uint32_t j = 0; j < c; j++) ds_set(d, w[i].dstBinding, w[i].dstArrayElement + j, imgs[j]);
+        pthread_mutex_unlock(&dmu);
+    }
+}
+void hudds_copy(uint32_t n, const VkCopyDescriptorSet *c) {
+    if (!hud_on && !merge_on) return;
+    pthread_mutex_lock(&dmu);
+    for (uint32_t i = 0; i < n; i++) {
+        DS *s = ds_get((uint64_t)c[i].srcSet, 0);
+        DS *d = ds_get((uint64_t)c[i].dstSet, 1);
+        if (!d) continue;
+        for (uint32_t j = 0; j < c[i].descriptorCount; j++) {
+            uint64_t img = 0;
+            if (s) for (uint32_t k = 0; k < s->n; k++) if (s->x[k].b == c[i].srcBinding && s->x[k].e == c[i].srcArrayElement + j) { img = s->x[k].img; break; }
+            ds_set(d, c[i].dstBinding, c[i].dstArrayElement + j, img);
+        }
+    }
+    pthread_mutex_unlock(&dmu);
+}
+void hudds_tmpl(VkDescriptorSet set, uint32_t n, const VkDescriptorUpdateTemplateEntry *e, const void *data) {
+    if ((!hud_on && !merge_on) || !data || !e) return;
+    for (uint32_t i = 0; i < n; i++) {
+        if (!ds_is_img(e[i].descriptorType)) continue;
+        uint32_t c = e[i].descriptorCount < 64 ? e[i].descriptorCount : 64;
+        uint64_t imgs[64];
+        for (uint32_t j = 0; j < c; j++)
+            imgs[j] = vimg(((const VkDescriptorImageInfo *)((const char *)data + e[i].offset + (size_t)e[i].stride * j))->imageView);
+        pthread_mutex_lock(&dmu);
+        DS *d = ds_get((uint64_t)set, 1);
+        if (d) for (uint32_t j = 0; j < c; j++) ds_set(d, e[i].dstBinding, e[i].dstArrayElement + j, imgs[j]);
+        pthread_mutex_unlock(&dmu);
+    }
+}
+void tr_bind(VkCommandBuffer cb, VkPipelineBindPoint bp, uint32_t first, uint32_t n, const VkDescriptorSet *s) {
+    if (bp != VK_PIPELINE_BIND_POINT_GRAPHICS) return;
+    TR_BEGIN(cb)
+    for (uint32_t i = 0; i < n && first + i < 8; i++) t->bound[first + i] = (uint64_t)s[i];
+    TR_END;
+}
+/* chamar com tmu travado: junta as imagens dos sets ligados ao conjunto lido pelo pass */
+static void rd_collect(CbT *t) {
+    pthread_mutex_lock(&dmu);
+    for (int k = 0; k < 8; k++) {
+        if (!t->bound[k]) continue;
+        DS *d = ds_get(t->bound[k], 0);
+        if (!d) continue;
+        for (uint32_t i = 0; i < d->n; i++) {
+            uint64_t img = d->x[i].img; int f = 0;
+            for (int j = 0; j < t->nrd; j++) if (t->rd[j] == img) { f = 1; break; }
+            if (f) continue;
+            if (t->nrd < 48) t->rd[t->nrd++] = img; else t->rd_over = 1;
+        }
+    }
+    pthread_mutex_unlock(&dmu);
+}
+
+uint64_t hudrp_view_image(uint64_t v) { return vimg((VkImageView)v); }
+/* o set tem alguma destas imagens? (junção de passes) */
+int hudds_has_image(uint64_t set, const uint64_t *imgs, int n) {
+    int hit = 0;
+    pthread_mutex_lock(&dmu);
+    DS *d = ds_get(set, 0);
+    if (d) for (uint32_t i = 0; i < d->n && !hit; i++) for (int j = 0; j < n; j++) if (d->x[i].img == imgs[j]) { hit = 1; break; }
+    pthread_mutex_unlock(&dmu);
+    return hit;
+}

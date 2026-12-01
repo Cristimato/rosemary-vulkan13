@@ -53,3 +53,31 @@ Prioridade: estabilidade e qualidade de imagem acima de número de benchmark.
 `tools/tmpmount.sh <so>` (como root) monta o .so por cima do vulkan.mt6785.so no namespace global e no
 do zygote; `-u` desmonta. Some no reboot. O jogo precisa ser reaberto. O script já faz chmod 644 (sem
 isso o app não lê o arquivo, cai pro OpenGL e a tela fica preta).
+
+## 2026-12-01 — trace com texturas lidas + junção de passes (merge)
+
+- **Trace**: cada pass agora lista as imagens lidas como textura (`lê como textura: ...`), marcando
+  `*ANEXO` (anexo do próprio pass = feedback) e `*ANT` (anexo do pass anterior). Rastreia
+  vkUpdateDescriptorSets/cópias/templates/push descriptors e vkCmdBindDescriptorSets (`hudrp.c`, `compat.c`).
+- **Achados BT3 (8 traces)**: nenhum pass lê o próprio anexo. A cadeia de blur 256→128→64(x13)→128→256
+  é ping-pong (cada pass lê o anterior) → não junta. 9 cópias/quadro I15(R8)→I18 para ler o anexo como
+  textura → não junta. Passes de fundo 768x768 (#4→#5→#6, #22→#23) só com barreiras de ida e volta → ~4 junções/quadro.
+- **Junção** (`shim/rpmerge.c`, chave `merge=1`, desligada por padrão): End adiado, barreiras dos anexos
+  guardadas, Begin compatível engolido (mesmo framebuffer, render pass equivalente, 1 subpass, sem MSAA,
+  tudo LOAD/STORE, área contida, cadeia de layouts sem UNDEFINED terminando no layout inicial). Passes
+  LOAD+STORE com área >= 80% abrem com o framebuffer inteiro. Qualquer comando fora-de-pass (cópias, blit,
+  clear, dispatch, buffers, eventos, queries, timestamps, ExecuteCommands, BeginRendering, EndCommandBuffer,
+  barreiras com outras imagens/memória) força o End real e reenvia as barreiras. Draw que lê anexo do
+  framebuffer como textura desfaz a junção ali (End, barreiras, Begin do pass do app). CSV do HUD:
+  `juntados_quadro`, `desfeitos_quadro`.
+- **Probe `tools/probe/m6`** (cadeia, cópia no meio, textura→desfaz, sync2/RenderPass2): somas idênticas
+  com merge 0/1, 17/17. Regressão com merge=1: e47 23/23, c92 22/0/1, tests/run.sh OK.
+- **A/B no BT3** (luta, 40 s cada, sessão 1 merge=1, sessão 2 merge=0; cenas diferentes):
+  | | merge=1 | merge=0 |
+  |---|---|---|
+  | fps | 28,1 | 27,1 |
+  | quadro mediana / p95 (ms) | 35,3 / 42,0 | 37,0 / 44,9 |
+  | passes/quadro | 59,4 (3,99 juntados, 0 desfeitos) | 60,0 |
+  | RAM lida / gravada por quadro (malihw) | 62 / 47 MB | 65 / 52 MB |
+  | GPU% / temp | 72,7 / 62 °C | 72,1 / 65,8 °C |
+  Sem defeito visível nos prints. Ganho pequeno (~4% fps, ~5–8% menos tráfego por quadro); amostra curta.
