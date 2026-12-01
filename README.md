@@ -2,7 +2,15 @@
 
 **Vulkan 1.3 na Mali-G76 do POCO M5s / Redmi Note 10S (MT6785, "rosemary"), sem trocar o kernel.**
 
-> **Versão atual: v5.7 (2026-11-27)** — primeira versão de desempenho, tudo por jogo no
+> **Versão atual: v6.0 (2026-12-01)** — telemetria e junção de render passes. O HUD agora mede
+> render passes (passes, anexos carregados/gravados, MB por quadro, cópias, barreiras), há um trace de
+> 1 quadro (`setprop debug.vkshim.trace <n>`) e o comando `malihw` lê os contadores de hardware da GPU
+> (ALU/textura/memória, gargalo). Com isso veio a **junção de render passes** (`merge=1`, por jogo):
+> no BT3 (Dragon Rage), 4 passes a menos por quadro, **31,6 fps contra 29,75** na v5.7 e p95 de 36,7
+> contra 39,6 ms. O `timestampPeriod` do r49 (2x errado) foi corrigido. Detalhes no
+> [CHANGELOG](CHANGELOG.md) e em [docs/V6-TELEMETRIA.md](docs/V6-TELEMETRIA.md).
+>
+> **v5.7:** primeira versão de desempenho, tudo por jogo no
 > `vkshim.conf`: limitador de FPS com ritmo estável, samplers mais baratos (no benchmark, `aniso=4`
 > deixa a carga de textura 8,4x mais rápida e `mip=near` 2,1x com qualidade quase igual), FP16
 > experimental e o perfil turbo do Game Mode. Medições reais, inclusive o que não ajudou, no
@@ -12,7 +20,7 @@
 > descriptor indexing completo, `draw_indirect_count`, depthClamp exato, `depth_clip_enable`/
 > `_control`, multi draw, orçamento de memória), HUD e config por jogo.
 
-| | Stock | v2.0 | v4.7 | **v5.0 / v5.7** |
+| | Stock | v2.0 | v4.7 | **v5.0 – v6.0** |
 |---|---|---|---|---|
 | Driver / API Vulkan | r32p1 / 1.1.177 | r49p1 / 1.3.278 | r49p1 / 1.3.278 | r49p1 / **1.3.278** |
 | Shaders bindless (`runtimeDescriptorArray`) | ❌ pipeline falha | ✅ convertidos | ✅ convertidos | ✅ convertidos |
@@ -29,6 +37,7 @@
 | Texturas BC1–BC7 (PixelBC) | ❌ | ❌ | ✅ | ✅ (sai sozinho em jogo sem BC) |
 | HUD de medição e config por jogo | — | — | — | ✅ |
 | Limitador de FPS, samplers por jogo, FP16 (v5.7) | — | — | — | ✅ (desligados por padrão) |
+| Telemetria de passes, trace, contadores de HW, junção de passes (v6.0) | — | — | — | ✅ (junção desligada por padrão) |
 | GLES / interface / kernel | r32p1 / stock | sem mudança | sem mudança | sem mudança |
 
 ---
@@ -105,7 +114,7 @@ Detalhes, offsets e motivos: [docs/COMO-FUNCIONA.md](docs/COMO-FUNCIONA.md) e
 **Requisitos:** POCO M5s / Redmi Note 10S (MT6785) com MIUI 14 / Android 12 (vendor
 `V14.0.17.0.TFFMIXM`), root KernelSU/SukiSU ou Magisk, kernel stock (kbase r32p1).
 
-1. Baixe **`vk49_g76-v5.7-KSU.zip`** na [Release mais recente](../../releases/latest) (os "Source code" são gerados automaticamente pelo GitHub e não são o módulo) e instale pelo gerenciador de root. Substitui a v5.0/v4.x/v2 (mesmo id de módulo).
+1. Baixe **`vk49_g76-v6.0-KSU.zip`** na [Release mais recente](../../releases/latest) (os "Source code" são gerados automaticamente pelo GitHub e não são o módulo) e instale pelo gerenciador de root. Substitui a v5.x/v4.x/v2 (mesmo id de módulo).
 2. Reinicie.
 3. **KernelSU/SukiSU:** em cada jogo que vai usar o driver, abra *App Profile* e **desligue
    "Umount modules"**. Sem isso, o namespace do app desmonta o módulo e o jogo volta ao r32p1.
@@ -118,6 +127,15 @@ Detalhes, offsets e motivos: [docs/COMO-FUNCIONA.md](docs/COMO-FUNCIONA.md) e
 **Desinstalar:** remova o módulo no gerenciador e reinicie (ou `rm -rf /data/adb/modules/vk49_g76`).
 
 ## Validação
+
+### v6.0
+
+- `tools/probe/m6` (junção de passes: cadeia de 3 passes com barreiras de ida e volta, cópia no meio,
+  textura que obriga a desfazer, versão RenderPass2/sync2): pixels idênticos com `merge=0` e `merge=1`, 17/17.
+- e47 23/23, c92 22 OK / 1 limite e `tests/run.sh` iguais à v5.7, com `merge` ligado e desligado.
+- BT3 (Dragon Rage, luta, 1x): v5.7 29,75 fps / p95 39,6 ms; **v6.0 com `merge=1` 31,6 fps / p95
+  36,7 ms**, 4 junções por quadro, sem diferença visível. Perfil de CPU (simpleperf): o vkshim usa
+  1,4% da CPU do jogo.
 
 ### v5.7
 
@@ -220,12 +238,26 @@ su -c vkshim-conf com.exemplo.jogo show
 | `lodbias` | `0` | v5.7: soma ao LOD (`0.5` = texturas um pouco mais borradas e mais leves) |
 | `fp16` | `0` | v5.7, experimental: FP16 nos fragment shaders (ganho pequeno medido; teste por jogo) |
 | `turbo` | `0` | lido pelo Game Mode do rosemary (piso de CPU no máximo), não pelo vkshim |
+| `merge` | `0` | v6.0: junta render passes vizinhos do mesmo framebuffer (só barreiras de ida e volta no meio); menos load/store de anexos. Ganho em jogos com muitos passes (BT3: +6% fps). Teste por jogo |
 
 **Qual ajuste usar:** veja no HUD se o jogo espera pela GPU (`espera_ms` alta, `gpu_uso_pct` perto
 de 100%). Se espera, `aniso`/`mip`/`lodbias` ajudam. Se não espera e o FPS é baixo, o limite é a
 CPU: nesse caso só o turbo ajuda (no BT3 em 1x: +11%), e o `fps=30` deixa o ritmo estável.
 
 `su -c vkshim-hud <pacote>` mostra o HUD ao vivo; `vkshim-hud <pacote> resumo` dá as médias.
+Na v6.0 o CSV também tem `passes_quadro`, `anexos_lidos/gravados`, `mb_lidos/gravados_quadro`,
+`copias_quadro`, `barreiras_quadro`, `juntados_quadro` e `desfeitos_quadro`, e a cada 10 s
+`vkshim_rp.txt` lista as configurações de render pass mais frequentes.
+
+**Contadores de hardware (v6.0):** `su -c malihw [ms] [segundos] [csv]` mostra, por intervalo, MHz,
+°C, GPU% real, uso de ALU/textura/load-store/varying, banda de memória, tiler, overdraw e o gargalo
+provável (shaders, textura, memória/passes ou CPU).
+
+**Trace de 1 quadro (v6.0):** com `hud=1`, `su -c setprop debug.vkshim.trace 1` (cada valor novo
+captura um quadro) grava `Android/data/<pacote>/vkshim_trace.txt`: render passes com anexos e
+ops, draws, região desenhada, barreiras, cópias e submits. Para listar também as texturas lidas por
+pass, faça `setprop debug.vkshim.tracefull 1` **antes de abrir o jogo** (custa CPU; desligue depois
+com `setprop debug.vkshim.tracefull ""`).
 
 ## Diagnóstico
 
@@ -244,7 +276,7 @@ layouts, pools e alocações. Veja [docs/SOLUCAO-DE-PROBLEMAS.md](docs/SOLUCAO-D
 ```sh
 # precisa: clang/clang++, cmake, ninja, git, glslangValidator, headers Vulkan, patchelf, python3, zip
 tools/build_deps.sh                                  # SPIRV-Tools (fork) + PixelBC, commits fixos
-tools/make_module.sh Mali-r49p1-MT6768-v0.1.0.zip    # -> out/vk49_g76-v5.7-KSU.zip
+tools/make_module.sh Mali-r49p1-MT6768-v0.1.0.zip    # -> out/vk49_g76-v6.0-KSU.zip
 tests/run.sh                                         # testes offline dos passes SPIR-V
 ```
 
@@ -257,15 +289,19 @@ os binários gerados são idênticos aos da release.
 
 ```
 module/            template do módulo (module.prop, customize.sh, service.sh, sepolicy.rule, bin/)
-shim/              vkshim v5.7: shim.c, spvemu.c (emulações + waterfall), compat.c (extensões),
-                   hud.c (medição), clipcull.c, spvfix.cpp (passes Mali)
+shim/              vkshim v6.0: shim.c, spvemu.c (emulações + waterfall), compat.c (extensões),
+                   hud.c + hudrp.c (medição, render passes, trace), rpmerge.c (junção de passes),
+                   clipcull.c, spvfix.cpp (passes Mali)
 patches/           patch do PixelBC (caminho do backend)
 tests/             shaders de teste + run.sh (validação offline)
 tools/
   build_deps.sh    baixa e compila SPIRV-Tools (fork leegao) e PixelBC em commits fixos
   make_module.sh   monta o zip instalável
   patch_blob.py    patches binários do blob r49p1 (com verificação)
-  probe/           sysvk, shimvk, fullvk, v4test, e47 (render), c92 (compatibilidade), p57 (benchmark)
+  probe/           sysvk, shimvk, fullvk, v4test, e47 (render), c92 (compatibilidade), p57 (benchmark),
+                   m6 (junção de passes), tsfreq (frequência do timestamp)
+  malihw/          contadores de hardware da Mali-G76 pelo kbase (também em module/system/bin)
+  tmpmount.sh      testa um vulkan.mt6785.so sem instalar (bind mount até o reboot)
   vkshim-conf/-hud config por jogo e HUD (também em module/system/bin)
 docs/              como funciona, pesquisa da v4, histórico, solução de problemas
 THIRD_PARTY.md     componentes de terceiros e licenças
