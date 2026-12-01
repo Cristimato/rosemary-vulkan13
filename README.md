@@ -2,6 +2,20 @@
 
 **Vulkan 1.3 na Mali-G76 do POCO M5s / Redmi Note 10S (MT6785, "rosemary"), sem trocar o kernel.**
 
+> **English summary.** Open-source Vulkan 1.3 for the Mali-G76 in MediaTek MT6785 phones
+> (Redmi Note 10S / POCO M5s, "rosemary"), **without replacing the kernel**. The stock r32p1 driver
+> (Vulkan 1.1) is swapped for a binary-patched r49p1 driver (Vulkan 1.3.278), and **vkshim**, a
+> Vulkan layer written for this project, fills in what the hardware and driver lack: bindless
+> shaders converted to fixed arrays, full descriptor indexing, `VK_EXT_robustness2` (needed by
+> DXVK), push descriptors, `drawIndirectCount`, exact per-pixel `depthClamp`, `gl_ClipDistance`,
+> workarounds for Mali compiler bugs, and BC1–BC7 textures. **v6.0** adds per-frame render-pass
+> telemetry, a one-frame trace, a GPU hardware-counter tool (`malihw`) and automatic render-pass
+> merging: in *DBZ Budokai Tenkaichi 3* that gives **31.6 vs 29.75 fps** and a p95 frame time of
+> 36.7 vs 39.6 ms. Every change is A/B benchmarked, and the [CHANGELOG](CHANGELOG.md) also records
+> what did not help. The docs are in Portuguese. License: [MIT](LICENSE) for this project's code;
+> the Mali driver binaries are proprietary and only ship in release ZIPs (see
+> [THIRD_PARTY.md](THIRD_PARTY.md)).
+
 > **Versão atual: v6.0 (2026-12-01)** — telemetria e junção de render passes. O HUD agora mede
 > render passes (passes, anexos carregados/gravados, MB por quadro, cópias, barreiras), há um trace de
 > 1 quadro (`setprop debug.vkshim.trace <n>`) e o comando `malihw` lê os contadores de hardware da GPU
@@ -325,3 +339,10 @@ histórico do git). Relato completo: [docs/HISTORICO.md](docs/HISTORICO.md).
 - **supplefrog**, pelo PixelBC (MIT).
 - **MaliBridge** (ASEbrahim e colaboradores, GPL-3): a lista de erratas do driver (MK-xx) e a ideia do clip por varying + discard serviram de pesquisa; nenhum código foi copiado.
 - vkshim, `clipcull.c`, scripts e documentação: este projeto. Veja [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Licença
+
+Código e documentação deste projeto (vkshim, `clipcull.c`, `malihw`, scripts, ferramentas e docs):
+[MIT](LICENSE). O blob Mali r49p1 (ARM/MediaTek) é proprietário, não está no código-fonte, só vai
+nos ZIPs de release, e não é coberto por esta licença. Componentes de terceiros mantêm as próprias
+licenças: veja [THIRD_PARTY.md](THIRD_PARTY.md).
