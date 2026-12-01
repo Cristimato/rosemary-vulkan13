@@ -20,9 +20,3 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----------------------------------------------------------------------------
-This license covers the original code and documentation of this repository
-(vkshim, clipcull.c, malihw, scripts, tools and docs). It does NOT cover the
-proprietary ARM/MediaTek Mali r49p1 driver binaries distributed in the release
-ZIPs, nor the third-party components listed in THIRD_PARTY.md, which keep
-their own licenses.
