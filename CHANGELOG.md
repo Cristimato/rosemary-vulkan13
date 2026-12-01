@@ -1,5 +1,40 @@
 # Changelog
 
+## v6.0 — 2026-12-01
+
+Telemetria para achar o gargalo de verdade e a primeira otimização guiada por ela. Tudo desligado por
+padrão, exceto a correção do timestamp.
+- **`timestampPeriod` corrigido:** o r49 informa 76,92 ns, mas o contador anda a 26 MHz (38,46 ns);
+  medido com `tools/probe/tsfreq` (razão GPU/parede 1,998 → 0,998). Tempos de GPU medidos pelo app
+  saíam em dobro.
+- **`malihw`** (novo comando no módulo): contadores de hardware da G76 pelo kbase
+  (`KBASE_IOCTL_HWCNT_READER_SETUP`), fórmulas do libGPUCounters. GPU% real, ALU/TEX/LS/VAR, banda,
+  tiler, overdraw e gargalo provável.
+- **HUD de render passes** (`hud=1`): passes por quadro, anexos carregados/gravados, MB estimados,
+  cópias, barreiras, ranking em `vkshim_rp.txt`.
+- **Trace de 1 quadro** (`setprop debug.vkshim.trace <n>`): passes, barreiras com layouts, cópias,
+  submits; com `debug.vkshim.tracefull=1`, as texturas lidas por pass (`*ANEXO`/`*ANT`).
+- **Junção de render passes** (`merge=1`, por jogo): o End de um pass é adiado; se o próximo comando
+  é um Begin compatível (mesmo framebuffer, tudo LOAD/STORE, área contida, só barreiras de ida e volta
+  dos anexos no meio), os dois viram um pass real só. Qualquer comando que não cabe num pass força o
+  End real e reenvia as barreiras; um draw que lê um anexo como textura desfaz a junção ali.
+  Probe novo `tools/probe/m6`.
+
+**BT3 / Dragon Rage (luta, 1x), achados e medições**
+- 60 passes por quadro num alvo 768x768 (padrão de recompilação de PS2): cadeia de blur em ping-pong
+  (não junta), 9 cópias por quadro do anexo R8 (não junta) e ~4 pares só com barreiras de ida e volta
+  (juntam).
+- Perfil de CPU (simpleperf) da thread do motor: o limite é a CPU (jogo + driver), não a GPU.
+- | | v5.7 | **v6.0, `merge=1`** |
+  |---|---|---|
+  | fps | 29,75 | **31,6** |
+  | p95 do quadro | 39,6 ms | **36,7 ms** |
+  | passes por quadro | 60 | 56 (4 juntados) |
+  | CPU do vkshim | ~0,5% | 1,4% |
+- Os picos de ~300 ms nos menus são carregamento do jogo (GPU parada), não compilação: os 104
+  pipelines saem do cache em ~11 ms. Cache de pipelines mais esperto fica para jogos que compilam
+  durante a partida.
+
 ## v5.7 — 2026-11-27
 
 Primeira versão de desempenho. Tudo é por jogo no `vkshim.conf` (ou prop `debug.vkshim.<chave>`) e

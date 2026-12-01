@@ -1,5 +1,5 @@
 #!/bin/sh
-# Gera o zip instalável (KernelSU/Magisk) do módulo vk49_g76 (vkshim v5.7).
+# Gera o zip instalável (KernelSU/Magisk) do módulo vk49_g76 (vkshim v6.0).
 # Uso: tools/make_module.sh <Mali-r49p1-MT6768-v0.1.0.zip>
 # Saída: out/vk49_g76-<versão>-KSU.zip
 set -e
@@ -27,6 +27,10 @@ python3 -I "$ROOT/tools/patch_blob.py" "$WORK/donor" "$LIB"
 sh "$ROOT/shim/build.sh" "$LIB/hw/vulkan.mt6785.so" module
 cp "$ROOT/deps/vulkan.pixelbc.so" "$LIB/hw/vulkan.pixelbc.so"
 cp "$ROOT/THIRD_PARTY.md" "$WORK/mod/"
+# 4) malihw: contadores de hardware da GPU (v6)
+clang -O2 -Wall -o "$WORK/mod/system/bin/malihw" "$ROOT/tools/malihw/malihw.c"
+llvm-strip --strip-unneeded "$WORK/mod/system/bin/malihw"
+patchelf --remove-rpath "$WORK/mod/system/bin/malihw"
 
 VER=$(sed -n 's/^version=//p' "$WORK/mod/module.prop")
 ZIP=$OUT/vk49_g76-$VER-KSU.zip

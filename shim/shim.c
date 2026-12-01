@@ -65,7 +65,7 @@ static long long mono_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONI
 #include "clipcull.h"
 #include "spvemu.h"
 
-#define VKSHIM_VERSION "5.7"
+#define VKSHIM_VERSION "6.0"
 #ifndef BCN_DEFAULT
 #define BCN_DEFAULT 0
 #endif
