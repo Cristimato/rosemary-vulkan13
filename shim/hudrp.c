@@ -468,7 +468,7 @@ void tr_note(VkCommandBuffer cb, const char *what, uint32_t n) { TR_BEGIN(cb) cb
  * Conteúdo dos descriptor sets (v6): só as imagens, para o trace dizer o que cada pass lê.
  * Guardado sempre que o HUD está ligado (os sets costumam ser escritos antes da captura).
  * ====================================================================== */
-#define DS_NB 4096
+#define DS_NB 16384
 #define DS_MAXE 256
 typedef struct DSe { uint32_t b, e; uint64_t img; } DSe;
 typedef struct DS { uint64_t k; struct DS *nx; uint32_t n, cap; DSe *x; } DS;
@@ -482,10 +482,11 @@ static void ds_clear_all(void) {
 }
 /* chamar com dmu travado */
 static DS *ds_get(uint64_t k, int create) {
-    unsigned h = hsh(k) & (DS_NB - 1);
+    uint64_t x = k ^ (k >> 33); x *= 0xff51afd7ed558ccdULL; x ^= x >> 29;
+    unsigned h = (unsigned)x & (DS_NB - 1);
     for (DS *d = ds_b[h]; d; d = d->nx) if (d->k == k) return d;
     if (!create) return NULL;
-    if (ds_count >= 200000) ds_clear_all();          /* teto de memória: começa de novo */
+    if (ds_count >= 8192) ds_clear_all();   /* só importam os sets do quadro atual: limpa e recomeça */
     DS *d = calloc(1, sizeof *d); if (!d) return NULL;
     d->k = k; d->nx = ds_b[h]; ds_b[h] = d; ds_count++;
     return d;
@@ -500,6 +501,31 @@ static int ds_is_img(VkDescriptorType t) {
     return t == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER || t == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE ||
            t == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE || t == VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT;
 }
+/* imagens que são anexo de algum framebuffer: fora do modo trace só sets com elas são guardados
+ * (perfil do BT3: guardar todos custava ~13% da CPU da thread do motor) */
+static uint64_t attimg[512]; static volatile unsigned n_attimg;
+static int is_attimg(uint64_t img) { unsigned n = n_attimg; for (unsigned i = 0; i < n; i++) if (attimg[i] == img) return 1; return 0; }
+static void att_add(uint64_t img) {
+    if (!img || is_attimg(img)) return;
+    pthread_mutex_lock(&dmu);
+    if (!is_attimg(img) && n_attimg < 512) { attimg[n_attimg] = img; __sync_synchronize(); n_attimg++; }
+    pthread_mutex_unlock(&dmu);
+}
+static int ds_mode = -1;   /* 1 = guarda tudo (texturas lidas no trace): debug.vkshim.tracefull=1 ao abrir o jogo */
+static int ds_full(void) {
+    if (ds_mode < 0) { char v[PROP_VALUE_MAX] = ""; __system_property_get("debug.vkshim.tracefull", v); ds_mode = v[0] == '1'; }
+    return ds_mode;
+}
+/* cache por thread view -> imagem (sem lock); handle reaproveitado só erra a checagem da junção
+ * (desfaz à toa ou deixa de desfazer um caso que já é feedback inválido) */
+static __thread struct { uint64_t v, img; } vc[1024];
+static uint64_t vimg(VkImageView v);
+static uint64_t vimg_fast(VkImageView v) {
+    if (!v) return 0;
+    uint64_t k = (uint64_t)v; unsigned i = (unsigned)((k >> 4) ^ (k >> 14)) & 1023;
+    if (vc[i].v == k) return vc[i].img;
+    uint64_t r = vimg(v); vc[i].v = k; vc[i].img = r; return r;
+}
 static uint64_t vimg(VkImageView v) {
     if (!v) return 0;
     pthread_mutex_lock(&mu); Ent *e = get(&m_view, (uint64_t)v); uint64_t r = e ? e->img : 0; pthread_mutex_unlock(&mu);
@@ -510,7 +536,9 @@ void hudds_write(uint32_t n, const VkWriteDescriptorSet *w, VkDescriptorSet over
     for (uint32_t i = 0; i < n; i++) {
         if (!ds_is_img(w[i].descriptorType) || !w[i].pImageInfo) continue;
         uint64_t imgs[64]; uint32_t c = w[i].descriptorCount < 64 ? w[i].descriptorCount : 64;
-        for (uint32_t j = 0; j < c; j++) imgs[j] = vimg(w[i].pImageInfo[j].imageView);
+        int keep = ds_full();
+        for (uint32_t j = 0; j < c; j++) { imgs[j] = vimg_fast(w[i].pImageInfo[j].imageView); if (!keep && is_attimg(imgs[j])) keep = 1; }
+        if (!keep) continue;      /* sem anexo: nem procura (marca velha só faz desfazer à toa) */
         pthread_mutex_lock(&dmu);
         DS *d = ds_get((uint64_t)(over ? over : w[i].dstSet), 1);
         if (d) for (uint32_t j = 0; j < c; j++) ds_set(d, w[i].dstBinding, w[i].dstArrayElement + j, imgs[j]);
@@ -518,11 +546,11 @@ void hudds_write(uint32_t n, const VkWriteDescriptorSet *w, VkDescriptorSet over
     }
 }
 void hudds_copy(uint32_t n, const VkCopyDescriptorSet *c) {
-    if (!hud_on && !merge_on) return;
+    if ((!hud_on && !merge_on) || !ds_count) return;
     pthread_mutex_lock(&dmu);
     for (uint32_t i = 0; i < n; i++) {
         DS *s = ds_get((uint64_t)c[i].srcSet, 0);
-        DS *d = ds_get((uint64_t)c[i].dstSet, 1);
+        DS *d = ds_get((uint64_t)c[i].dstSet, s != NULL || ds_full());
         if (!d) continue;
         for (uint32_t j = 0; j < c[i].descriptorCount; j++) {
             uint64_t img = 0;
@@ -539,7 +567,10 @@ void hudds_tmpl(VkDescriptorSet set, uint32_t n, const VkDescriptorUpdateTemplat
         uint32_t c = e[i].descriptorCount < 64 ? e[i].descriptorCount : 64;
         uint64_t imgs[64];
         for (uint32_t j = 0; j < c; j++)
-            imgs[j] = vimg(((const VkDescriptorImageInfo *)((const char *)data + e[i].offset + (size_t)e[i].stride * j))->imageView);
+            imgs[j] = vimg_fast(((const VkDescriptorImageInfo *)((const char *)data + e[i].offset + (size_t)e[i].stride * j))->imageView);
+        int keep = ds_full();
+        for (uint32_t j = 0; j < c && !keep; j++) keep = is_attimg(imgs[j]);
+        if (!keep) continue;
         pthread_mutex_lock(&dmu);
         DS *d = ds_get((uint64_t)set, 1);
         if (d) for (uint32_t j = 0; j < c; j++) ds_set(d, e[i].dstBinding, e[i].dstArrayElement + j, imgs[j]);
@@ -569,6 +600,8 @@ static void rd_collect(CbT *t) {
     pthread_mutex_unlock(&dmu);
 }
 
+/* a junção passou a valer neste framebuffer: vigia os sets que leem os anexos dele */
+void hudds_watch(const uint64_t *imgs, int n) { for (int i = 0; i < n; i++) att_add(imgs[i]); }
 uint64_t hudrp_view_image(uint64_t v) { return vimg((VkImageView)v); }
 /* o set tem alguma destas imagens? (junção de passes) */
 int hudds_has_image(uint64_t set, const uint64_t *imgs, int n) {

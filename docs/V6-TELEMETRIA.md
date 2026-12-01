@@ -81,3 +81,19 @@ isso o app não lê o arquivo, cai pro OpenGL e a tela fica preta).
   | RAM lida / gravada por quadro (malihw) | 62 / 47 MB | 65 / 52 MB |
   | GPU% / temp | 72,7 / 62 °C | 72,1 / 65,8 °C |
   Sem defeito visível nos prints. Ganho pequeno (~4% fps, ~5–8% menos tráfego por quadro); amostra curta.
+
+## 2026-12-01 — perfil de CPU (simpleperf) e custo do vkshim
+
+- Perfil da thread do motor do BT3 (Thread-2) na luta mostrou o **vkshim com 15,5%** do tempo de CPU
+  (mais que o driver, 10,4%): `ds_get` do rastreio de descriptor sets. Causas: hash cortado em 1024
+  buckets, mapa crescendo até 200 mil sets e, principalmente, `debug.vkshim.trace` esquecido definido →
+  rastreio completo sempre ligado.
+- Correções: rastreio completo só com `debug.vkshim.tracefull=1` (para o trace "lê como textura");
+  fora disso só são vigiados sets que leem anexos de framebuffers onde já houve junção; escrita sem
+  anexo não toca o mapa; cache por thread view→imagem; mapa limitado a 8192 sets; cache por thread
+  do estado de command buffer no rpmerge (sem mutex por draw).
+- Resultado (luta, ~70 s): vkshim **1,4%** da CPU total (era 15,5%); **31,6 fps, p95 36,7 ms**
+  (v5.7 na mesma cena: 29,75 fps, p95 39,6 ms); 4,0 junções/quadro, 0,36 desfeitas/quadro.
+- O pico de 300 ms nos menus é carregamento do jogo (GPU 0%), não compilação: os 104 pipelines do BT3
+  saem do cache em ~11 ms na abertura. Cache inteligente de pipelines não tem alvo hoje (BT3 é o único
+  jogo instalado que usa o vkshim).

@@ -278,6 +278,9 @@ int main(int c, char **v) {
 
     t_cadeia("cadeia");
     t_copia();
+    /* jogos reescrevem os sets a cada quadro: com merge=1 o vkshim só vigia sets escritos depois
+     * da 1a junção no framebuffer, então reescreve aqui */
+    D(vkUpdateDescriptorSets)(dv, 1, &wr, 0, 0);
     t_textura();
     use_v2 = 1; t_cadeia("v2"); use_v2 = 0;
     printf("RESUMO: %d OK, %d ERRADOS\n", n_ok, n_bad);

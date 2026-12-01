@@ -31,6 +31,7 @@ void shim_real_barrier(VkCommandBuffer cb, VkPipelineStageFlags s, VkPipelineSta
 void shim_real_barrier2(VkCommandBuffer cb, const VkDependencyInfo *di);
 uint64_t hudrp_view_image(uint64_t view);
 int hudds_has_image(uint64_t set, const uint64_t *imgs, int n);
+void hudds_watch(const uint64_t *imgs, int n);
 
 /* ---- mapa genérico handle -> ponteiro ---- */
 typedef struct ME { uint64_t k; void *v; struct ME *nx; } ME;
@@ -138,12 +139,16 @@ typedef struct {
     uint64_t bound[8];
 } MCb;
 
+static volatile unsigned cb_gen;                 /* muda a cada command buffer liberado */
+static __thread struct { VkCommandBuffer cb; MCb *s; unsigned gen; } tc;
 static MCb *cbst(VkCommandBuffer cb, int create) {
+    if (tc.cb == cb && tc.gen == cb_gen && tc.s) return tc.s;
     MCb *s = mget(&m_cb, (uint64_t)cb);
     if (!s && create) { s = calloc(1, sizeof *s); if (s) { mput(&m_cb, (uint64_t)cb, s); s = mget(&m_cb, (uint64_t)cb); } }
+    if (s) { tc.cb = cb; tc.s = s; tc.gen = cb_gen; }
     return s;
 }
-void rpm_cb_free(VkCommandBuffer cb) { if (merge_on) mdel(&m_cb, (uint64_t)cb); }
+void rpm_cb_free(VkCommandBuffer cb) { if (merge_on) { __sync_fetch_and_add(&cb_gen, 1); mdel(&m_cb, (uint64_t)cb); } }
 
 static void replay(VkCommandBuffer cb, Bar *b, int n) {
     for (int i = 0; i < n; i++) {
@@ -230,6 +235,7 @@ void rpm_begin(VkCommandBuffer cb, const VkRenderPassBeginInfo *bi, VkSubpassCon
             memcpy(s->split, s->pend, s->npend * sizeof *s->pend); s->nsplit = s->npend; s->npend = 0;
             s->bB = *bi; s->bB.pClearValues = NULL; s->bB.clearValueCount = 0; s->bB_v2 = v2; s->cB = c; s->riB = *rb;
             s->merged = 1; s->state = 1;
+            hudds_watch(s->fi.img, s->fi.n);
             if (__sync_fetch_and_add(&rpm_merges, 1) < 2 && !logged_m++) __android_log_print(ANDROID_LOG_INFO, "vkshim", "merge: passes juntados (área %ux%u)", bi->renderArea.extent.width, bi->renderArea.extent.height);
             return;
         }
