@@ -11,12 +11,22 @@
 > workarounds for Mali compiler bugs, and BC1–BC7 textures. **v6.0** adds per-frame render-pass
 > telemetry, a one-frame trace, a GPU hardware-counter tool (`malihw`) and automatic render-pass
 > merging: in *DBZ Budokai Tenkaichi 3* that gives **31.6 vs 29.75 fps** and a p95 frame time of
-> 36.7 vs 39.6 ms. Every change is A/B benchmarked, and the [CHANGELOG](CHANGELOG.md) also records
+> 36.7 vs 39.6 ms. **v7.0** adds an opt-in threaded command queue generated from `vk.xml` (the
+> driver records on a separate big core: 17.4 → 13.9 ms per frame in a BT3-like synthetic probe, same
+> image) and works around a newly found r49 bug where concurrent `vkCmdBeginRenderPass` calls corrupt
+> command buffers. Every change is A/B benchmarked, and the [CHANGELOG](CHANGELOG.md) also records
 > what did not help. The docs are in Portuguese. License: [MIT](LICENSE) for this project's code;
 > the Mali driver binaries are proprietary and only ship in release ZIPs (see
 > [THIRD_PARTY.md](THIRD_PARTY.md)).
 
-> **Versão atual: v6.0 (2026-12-01)** — telemetria e junção de render passes. O HUD agora mede
+> **Versão atual: v7.0 (2026-12-04)** — o driver sai da thread do jogo. Com `threaded=1` (por jogo)
+> os comandos Vulkan são copiados numa fila e um núcleo A76 separado alimenta o driver: no probe tipo
+> BT3 a gravação na thread do jogo cai de 9,4 para 5,5 ms e o quadro de 17,4 para 13,9 ms (−20%), com
+> imagem idêntica. Também corrige um bug novo do r49 (**MK-20**: render passes gravados em duas threads
+> ao mesmo tempo corrompiam a imagem). Testada só com probes sintéticos; detalhes em
+> [docs/V7-FILA.md](docs/V7-FILA.md).
+>
+> **v6.0 (2026-12-01)** — telemetria e junção de render passes. O HUD agora mede
 > render passes (passes, anexos carregados/gravados, MB por quadro, cópias, barreiras), há um trace de
 > 1 quadro (`setprop debug.vkshim.trace <n>`) e o comando `malihw` lê os contadores de hardware da GPU
 > (ALU/textura/memória, gargalo). Com isso veio a **junção de render passes** (`merge=1`, por jogo):
@@ -34,7 +44,7 @@
 > descriptor indexing completo, `draw_indirect_count`, depthClamp exato, `depth_clip_enable`/
 > `_control`, multi draw, orçamento de memória), HUD e config por jogo.
 
-| | Stock | v2.0 | v4.7 | **v5.0 – v6.0** |
+| | Stock | v2.0 | v4.7 | **v5.0 – v7.0** |
 |---|---|---|---|---|
 | Driver / API Vulkan | r32p1 / 1.1.177 | r49p1 / 1.3.278 | r49p1 / 1.3.278 | r49p1 / **1.3.278** |
 | Shaders bindless (`runtimeDescriptorArray`) | ❌ pipeline falha | ✅ convertidos | ✅ convertidos | ✅ convertidos |
@@ -52,6 +62,7 @@
 | HUD de medição e config por jogo | — | — | — | ✅ |
 | Limitador de FPS, samplers por jogo, FP16 (v5.7) | — | — | — | ✅ (desligados por padrão) |
 | Telemetria de passes, trace, contadores de HW, junção de passes (v6.0) | — | — | — | ✅ (junção desligada por padrão) |
+| Fila de comandos em outro núcleo, errata MK-20 (v7.0) | — | — | — | ✅ (fila desligada por padrão) |
 | GLES / interface / kernel | r32p1 / stock | sem mudança | sem mudança | sem mudança |
 
 ---
@@ -83,8 +94,8 @@ Cada emulação pode ser desligada (veja [Ajustes](#ajustes)).
 app/jogo ──► /system/lib64/libvulkan.so  (loader Android)
                │
                ▼
-          hw/vulkan.mt6785.so   ← vkshim v5.7: bindless, erratas Mali/driver, recursos
-               │                  emulados, cache de pipelines
+          hw/vulkan.mt6785.so   ← vkshim v7.0: bindless, erratas Mali/driver, recursos
+               │                  emulados, cache de pipelines, fila de comandos (thread vkshim-tc)
                ▼
           hw/vulkan.pixelbc.so  ← PixelBC: texturas BC1–BC7 decodificadas na GPU
                │
@@ -128,7 +139,7 @@ Detalhes, offsets e motivos: [docs/COMO-FUNCIONA.md](docs/COMO-FUNCIONA.md) e
 **Requisitos:** POCO M5s / Redmi Note 10S (MT6785) com MIUI 14 / Android 12 (vendor
 `V14.0.17.0.TFFMIXM`), root KernelSU/SukiSU ou Magisk, kernel stock (kbase r32p1).
 
-1. Baixe **`vk49_g76-v6.0-KSU.zip`** na [Release mais recente](../../releases/latest) (os "Source code" são gerados automaticamente pelo GitHub e não são o módulo) e instale pelo gerenciador de root. Substitui a v5.x/v4.x/v2 (mesmo id de módulo).
+1. Baixe **`vk49_g76-v7.0-KSU.zip`** na [Release mais recente](../../releases/latest) (os "Source code" são gerados automaticamente pelo GitHub e não são o módulo) e instale pelo gerenciador de root. Substitui a v5.x/v4.x/v2 (mesmo id de módulo).
 2. Reinicie.
 3. **KernelSU/SukiSU:** em cada jogo que vai usar o driver, abra *App Profile* e **desligue
    "Umount modules"**. Sem isso, o namespace do app desmonta o módulo e o jogo volta ao r32p1.
@@ -141,6 +152,14 @@ Detalhes, offsets e motivos: [docs/COMO-FUNCIONA.md](docs/COMO-FUNCIONA.md) e
 **Desinstalar:** remova o módulo no gerenciador e reinicie (ou `rm -rf /data/adb/modules/vk49_g76`).
 
 ## Validação
+
+### v7.0
+
+- `tools/probe/t7` (quadro tipo BT3, hash da imagem): hash igual entre r49 puro, `threaded=0` e
+  `threaded=1` com 1/3/4/8 command buffers, gravação em 1 thread, em threads sucessivas e em threads
+  simultâneas (estas últimas só depois da errata MK-20; o r49 puro erra).
+- e47 23/23, c92 22 OK / 1 limite (23 OK com a fila), m6 17/17 com `merge` 0 e 1, `tests/run.sh` ok.
+- **Ainda não testada dentro de jogo.**
 
 ### v6.0
 
@@ -242,7 +261,7 @@ su -c vkshim-conf com.exemplo.jogo show
 | `clamp` | `2` | `2` exato por pixel; `1` por vértice (v4.7); `0` ignorado |
 | `clip` / `drawid` / `nonsolid` | `1` | `0` desliga a emulação |
 | `waterfall` | `1` | `0` = índice não uniforme de imagem sem o laço |
-| `errata` | `1` | `0` = sem as correções MK-16/07/11/06 |
+| `errata` | `1` | `0` = sem as correções MK-16/07/11/06/20 |
 | `spv` / `pcache` | `1` | `0` desliga os passes Mali / o cache de pipelines |
 | `bcn` | automático | `1`/`0` força o PixelBC (sem a chave: sai depois de 3 sessões sem textura BC) |
 | `hud` | `0` | `1` grava `Android/data/<pacote>/vkshim_hud.csv` (fps, quadro, espera pela GPU, draws, MHz, °C) |
@@ -252,6 +271,8 @@ su -c vkshim-conf com.exemplo.jogo show
 | `lodbias` | `0` | v5.7: soma ao LOD (`0.5` = texturas um pouco mais borradas e mais leves) |
 | `fp16` | `0` | v5.7, experimental: FP16 nos fragment shaders (ganho pequeno medido; teste por jogo) |
 | `turbo` | `0` | lido pelo Game Mode do rosemary (piso de CPU no máximo), não pelo vkshim |
+| `threaded` | `0` | v7.0: fila de comandos, o driver grava numa thread própria num núcleo grande. Ajuda quando a thread de render do jogo é o limite e há núcleo grande livre; empata se não. Teste por jogo (HUD: `fila_espera_ms`) |
+| `tc_pin` / `tc_spin` | `1` / `60` | v7.0: `0` solta a thread da fila dos núcleos grandes / µs que ela gira antes de dormir |
 | `merge` | `0` | v6.0: junta render passes vizinhos do mesmo framebuffer (só barreiras de ida e volta no meio); menos load/store de anexos. Ganho em jogos com muitos passes (BT3: +6% fps). Teste por jogo |
 
 **Qual ajuste usar:** veja no HUD se o jogo espera pela GPU (`espera_ms` alta, `gpu_uso_pct` perto

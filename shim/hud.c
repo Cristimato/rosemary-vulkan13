@@ -82,7 +82,7 @@ void hud_init(const char *pkg) {
         if (td) { snprintf(csv_path, sizeof csv_path, "%s", td); csv = fopen(csv_path, "w"); }
     }
     if (csv) {
-        fprintf(csv, "t_s,fps,ft_med_ms,ft_p95_ms,ft_max_ms,espera_ms,lat_gpu_ms,submits_quadro,draws_quadro,pipes_novos,pipe_ms,gpu_mhz,gpu_uso_pct,temp_c,passes_quadro,anexos_lidos,anexos_gravados,mb_lidos_quadro,mb_gravados_quadro,copias_quadro,barreiras_quadro,juntados_quadro,desfeitos_quadro\n");
+        fprintf(csv, "t_s,fps,ft_med_ms,ft_p95_ms,ft_max_ms,espera_ms,lat_gpu_ms,submits_quadro,draws_quadro,pipes_novos,pipe_ms,gpu_mhz,gpu_uso_pct,temp_c,passes_quadro,anexos_lidos,anexos_gravados,mb_lidos_quadro,mb_gravados_quadro,copias_quadro,barreiras_quadro,juntados_quadro,desfeitos_quadro,fila_espera_ms,fila_worker_ms,fila_diretos_quadro\n");
         fflush(csv);
         LOGI("hud ligado: %s", csv_path);
         hudrp_init(csv_path);
@@ -265,6 +265,8 @@ VkResult hud_submit2(VkQueue q, uint32_t n, const VkSubmitInfo2 *s, VkFence f, P
 
 void hud_pipe(long long ns, unsigned n) { __sync_fetch_and_add(&pipe_ns, ns); __sync_fetch_and_add(&pipes, n); }
 
+extern int tc_on;
+void tc_hud_take(double *wait_ms, double *busy_ms, double *direct);
 static int cmp_ll(const void *a, const void *b) { long long x = *(const long long *)a, y = *(const long long *)b; return x < y ? -1 : x > y; }
 
 static void emit_second(long long now) {
@@ -293,10 +295,13 @@ static void emit_second(long long now) {
     if (read_small("/sys/kernel/ged/hal/gpu_utilization", b, sizeof b) > 0) { int a_; if (sscanf(b, "%d", &a_) == 1) uso = a_; }
     if (thermal[0] && read_small(thermal, b, sizeof b) > 0) tc = atoi(b) / 1000.0;
     HudRp rp; hudrp_second(frames, now, &rp);
+    double qw = 0, qb = 0, qd = 0;
+    if (tc_on) tc_hud_take(&qw, &qb, &qd);
     if (csv) {
-        fprintf(csv, "%.0f,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.0f,%u,%.1f,%d,%d,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\n",
+        fprintf(csv, "%.0f,%.1f,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.0f,%u,%.1f,%d,%d,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.2f,%.2f,%.1f\n",
                 (now - t_start) / 1e9, fps, ftm, p95, mx, esp, lmed, (double)submits / fr, (double)hud_draws / fr,
-                pipes, pipe_ns / 1e6, mhz, uso, tc, rp.passes, rp.loads, rp.stores, rp.load_mb, rp.store_mb, rp.copies, rp.barriers, rp.merges, rp.splits);
+                pipes, pipe_ns / 1e6, mhz, uso, tc, rp.passes, rp.loads, rp.stores, rp.load_mb, rp.store_mb, rp.copies, rp.barriers, rp.merges, rp.splits,
+                qw / fr, qb / fr, qd / fr);
         fflush(csv);
     }
     s5_fps += fps; s5_ft += ftm; s5_gpu += esp; if (mx > s5_max) s5_max = mx; s5_n++;

@@ -1,5 +1,28 @@
 # Changelog
 
+## v7.0 — 2026-12-04
+
+O driver sai da thread do jogo. Feita numa noite só com testes sintéticos (sem jogo); a fila fica
+**desligada por padrão**. Detalhes e tabelas em [docs/V7-FILA.md](docs/V7-FILA.md).
+- **Fila de comandos** (`threaded=1`, por jogo): os `vkCmd*` da thread de render são copiados num anel
+  (≈100 ns cada) e uma thread `vkshim-tc`, presa aos A76, repassa ao driver em paralelo. Código gerado
+  do `vk.xml` (`tools/gen_tc.py`): 232 comandos com cópia profunda (incl. cadeias `pNext`), 30 drenam
+  e chamam direto, 45 `vkDestroy*`/`vkFree*` drenam antes. Submit, reset, free, WaitIdle drenam; erros
+  de Begin/End voltam no submit.
+- **Probe `tools/probe/t7`**: quadro tipo BT3 (60 passes x 42 draws), mede gravação/espera/quadro e tira
+  hash da imagem. Gravação na thread do app **9,4 → 5,5 ms**; quadro com as pausas do motor entre passes
+  **17,4 → 13,9 ms (−20%)**, p90 18,4 → 14,9 ms; com a CPU saturada, empate. Hash sempre igual.
+- **Errata MK-20 (nova, ligada com `errata=1`)**: o r49 corrompe command buffers quando
+  `vkCmdBeginRenderPass` roda em duas threads ao mesmo tempo (4 threads: 5 de 8 imagens erradas, mesmo
+  com pools e framebuffers separados). Achado bissetando com o t7; um mutex global no Begin de render
+  pass corrige (32/32). Vale para qualquer jogo que grava em várias threads.
+- HUD: `fila_espera_ms`, `fila_worker_ms`, `fila_diretos_quadro` no CSV.
+- Nome da HAL (`dumpsys`/logs) agora mostra a versão real do vkshim.
+
+**Não ajudou / limites:** girar a worker mais tempo antes de dormir (`tc_spin=2000`) piorou. Quando os
+dois A76 já estão cheios (jogo + `mali-cmar-backend`), a fila empata. Motores que gravam em várias
+threads simultâneas usam a fila só numa delas.
+
 ## v6.0 — 2026-12-01
 
 Telemetria para achar o gargalo de verdade e a primeira otimização guiada por ela. Tudo desligado por
