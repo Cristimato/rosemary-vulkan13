@@ -1762,7 +1762,7 @@ static const void *tcf_pnext(const void *p, char **cur) {
 }
 
 /* ---- comandos com cópia profunda ---- */
-enum { OP_vkCmdBeginConditionalRendering2EXT, OP_vkCmdBeginConditionalRenderingEXT, OP_vkCmdBeginCustomResolveEXT, OP_vkCmdBeginDebugUtilsLabelEXT, OP_vkCmdBeginPerTileExecutionQCOM, OP_vkCmdBeginQuery, OP_vkCmdBeginQueryIndexedEXT, OP_vkCmdBeginRenderPass, OP_vkCmdBeginRenderPass2, OP_vkCmdBeginRendering, OP_vkCmdBeginShaderInstrumentationARM, OP_vkCmdBeginTransformFeedback2EXT, OP_vkCmdBeginTransformFeedbackEXT, OP_vkCmdBeginVideoCodingKHR, OP_vkCmdBindDescriptorBufferEmbeddedSamplers2EXT, OP_vkCmdBindDescriptorBufferEmbeddedSamplersEXT, OP_vkCmdBindDescriptorBuffersEXT, OP_vkCmdBindDescriptorSets, OP_vkCmdBindDescriptorSets2, OP_vkCmdBindIndexBuffer, OP_vkCmdBindIndexBuffer2, OP_vkCmdBindIndexBuffer3KHR, OP_vkCmdBindInvocationMaskHUAWEI, OP_vkCmdBindPipeline, OP_vkCmdBindPipelineShaderGroupNV, OP_vkCmdBindResourceHeapEXT, OP_vkCmdBindSamplerHeapEXT, OP_vkCmdBindShadersEXT, OP_vkCmdBindShadingRateImageNV, OP_vkCmdBindTileMemoryQCOM, OP_vkCmdBindTransformFeedbackBuffers2EXT, OP_vkCmdBindTransformFeedbackBuffersEXT, OP_vkCmdBindVertexBuffers, OP_vkCmdBindVertexBuffers2, OP_vkCmdBindVertexBuffers3KHR, OP_vkCmdBlitImage, OP_vkCmdBlitImage2, OP_vkCmdClearAttachments, OP_vkCmdClearColorImage, OP_vkCmdClearDepthStencilImage, OP_vkCmdControlVideoCodingKHR, OP_vkCmdCopyAccelerationStructureKHR, OP_vkCmdCopyAccelerationStructureNV, OP_vkCmdCopyBuffer, OP_vkCmdCopyBuffer2, OP_vkCmdCopyBufferToImage, OP_vkCmdCopyBufferToImage2, OP_vkCmdCopyGpaSessionResultsAMD, OP_vkCmdCopyImage, OP_vkCmdCopyImage2, OP_vkCmdCopyImageToBuffer, OP_vkCmdCopyImageToBuffer2, OP_vkCmdCopyImageToMemoryKHR, OP_vkCmdCopyMemoryIndirectKHR, OP_vkCmdCopyMemoryIndirectNV, OP_vkCmdCopyMemoryKHR, OP_vkCmdCopyMemoryToImageIndirectKHR, OP_vkCmdCopyMemoryToImageKHR, OP_vkCmdCopyMicromapEXT, OP_vkCmdCopyQueryPoolResults, OP_vkCmdCopyQueryPoolResultsToMemoryKHR, OP_vkCmdCopyTensorARM, OP_vkCmdDebugMarkerBeginEXT, OP_vkCmdDebugMarkerEndEXT, OP_vkCmdDebugMarkerInsertEXT, OP_vkCmdDecompressMemoryEXT, OP_vkCmdDecompressMemoryIndirectCountEXT, OP_vkCmdDecompressMemoryIndirectCountNV, OP_vkCmdDecompressMemoryNV, OP_vkCmdDispatch, OP_vkCmdDispatchBase, OP_vkCmdDispatchDataGraphARM, OP_vkCmdDispatchIndirect, OP_vkCmdDispatchIndirect2KHR, OP_vkCmdDispatchTileQCOM, OP_vkCmdDraw, OP_vkCmdDrawClusterHUAWEI, OP_vkCmdDrawClusterIndirectHUAWEI, OP_vkCmdDrawIndexed, OP_vkCmdDrawIndexedIndirect, OP_vkCmdDrawIndexedIndirect2KHR, OP_vkCmdDrawIndexedIndirectCount, OP_vkCmdDrawIndexedIndirectCount2KHR, OP_vkCmdDrawIndirect, OP_vkCmdDrawIndirect2KHR, OP_vkCmdDrawIndirectByteCount2EXT, OP_vkCmdDrawIndirectByteCountEXT, OP_vkCmdDrawIndirectCount, OP_vkCmdDrawIndirectCount2KHR, OP_vkCmdDrawMeshTasksEXT, OP_vkCmdDrawMeshTasksIndirect2EXT, OP_vkCmdDrawMeshTasksIndirectCount2EXT, OP_vkCmdDrawMeshTasksIndirectCountEXT, OP_vkCmdDrawMeshTasksIndirectCountNV, OP_vkCmdDrawMeshTasksIndirectEXT, OP_vkCmdDrawMeshTasksIndirectNV, OP_vkCmdDrawMeshTasksNV, OP_vkCmdEndConditionalRenderingEXT, OP_vkCmdEndDebugUtilsLabelEXT, OP_vkCmdEndGpaSampleAMD, OP_vkCmdEndPerTileExecutionQCOM, OP_vkCmdEndQuery, OP_vkCmdEndQueryIndexedEXT, OP_vkCmdEndRenderPass, OP_vkCmdEndRenderPass2, OP_vkCmdEndRendering, OP_vkCmdEndRendering2KHR, OP_vkCmdEndShaderInstrumentationARM, OP_vkCmdEndTransformFeedback2EXT, OP_vkCmdEndTransformFeedbackEXT, OP_vkCmdEndVideoCodingKHR, OP_vkCmdExecuteCommands, OP_vkCmdExecuteGeneratedCommandsEXT, OP_vkCmdExecuteGeneratedCommandsNV, OP_vkCmdFillBuffer, OP_vkCmdFillMemoryKHR, OP_vkCmdInsertDebugUtilsLabelEXT, OP_vkCmdNextSubpass, OP_vkCmdNextSubpass2, OP_vkCmdOpticalFlowExecuteNV, OP_vkCmdPipelineBarrier, OP_vkCmdPipelineBarrier2, OP_vkCmdPreprocessGeneratedCommandsEXT, OP_vkCmdPreprocessGeneratedCommandsNV, OP_vkCmdPushConstants, OP_vkCmdPushConstants2, OP_vkCmdResetEvent, OP_vkCmdResetEvent2, OP_vkCmdResetQueryPool, OP_vkCmdResolveImage, OP_vkCmdResolveImage2, OP_vkCmdSetAlphaToCoverageEnableEXT, OP_vkCmdSetAlphaToOneEnableEXT, OP_vkCmdSetAttachmentFeedbackLoopEnableEXT, OP_vkCmdSetBlendConstants, OP_vkCmdSetCoarseSampleOrderNV, OP_vkCmdSetColorBlendAdvancedEXT, OP_vkCmdSetColorBlendEnableEXT, OP_vkCmdSetColorBlendEquationEXT, OP_vkCmdSetColorWriteEnableEXT, OP_vkCmdSetColorWriteMaskEXT, OP_vkCmdSetComputeOccupancyPriorityNV, OP_vkCmdSetConservativeRasterizationModeEXT, OP_vkCmdSetCoverageModulationModeNV, OP_vkCmdSetCoverageModulationTableEnableNV, OP_vkCmdSetCoverageModulationTableNV, OP_vkCmdSetCoverageReductionModeNV, OP_vkCmdSetCoverageToColorEnableNV, OP_vkCmdSetCoverageToColorLocationNV, OP_vkCmdSetCullMode, OP_vkCmdSetDepthBias, OP_vkCmdSetDepthBias2EXT, OP_vkCmdSetDepthBiasEnable, OP_vkCmdSetDepthBounds, OP_vkCmdSetDepthBoundsTestEnable, OP_vkCmdSetDepthClampEnableEXT, OP_vkCmdSetDepthClampRangeEXT, OP_vkCmdSetDepthClipEnableEXT, OP_vkCmdSetDepthClipNegativeOneToOneEXT, OP_vkCmdSetDepthCompareOp, OP_vkCmdSetDepthTestEnable, OP_vkCmdSetDepthWriteEnable, OP_vkCmdSetDescriptorBufferOffsets2EXT, OP_vkCmdSetDescriptorBufferOffsetsEXT, OP_vkCmdSetDeviceMask, OP_vkCmdSetDiscardRectangleEXT, OP_vkCmdSetDiscardRectangleEnableEXT, OP_vkCmdSetDiscardRectangleModeEXT, OP_vkCmdSetDispatchParametersARM, OP_vkCmdSetEvent, OP_vkCmdSetEvent2, OP_vkCmdSetExclusiveScissorEnableNV, OP_vkCmdSetExclusiveScissorNV, OP_vkCmdSetExtraPrimitiveOverestimationSizeEXT, OP_vkCmdSetFragmentShadingRateEnumNV, OP_vkCmdSetFragmentShadingRateKHR, OP_vkCmdSetFrontFace, OP_vkCmdSetLineRasterizationModeEXT, OP_vkCmdSetLineStipple, OP_vkCmdSetLineStippleEnableEXT, OP_vkCmdSetLineWidth, OP_vkCmdSetLogicOpEXT, OP_vkCmdSetLogicOpEnableEXT, OP_vkCmdSetPatchControlPointsEXT, OP_vkCmdSetPolygonModeEXT, OP_vkCmdSetPrimitiveRestartEnable, OP_vkCmdSetPrimitiveRestartIndexEXT, OP_vkCmdSetPrimitiveTopology, OP_vkCmdSetProvokingVertexModeEXT, OP_vkCmdSetRasterizationSamplesEXT, OP_vkCmdSetRasterizationStreamEXT, OP_vkCmdSetRasterizerDiscardEnable, OP_vkCmdSetRayTracingPipelineStackSizeKHR, OP_vkCmdSetRenderingAttachmentLocations, OP_vkCmdSetRenderingInputAttachmentIndices, OP_vkCmdSetRepresentativeFragmentTestEnableNV, OP_vkCmdSetSampleLocationsEXT, OP_vkCmdSetSampleLocationsEnableEXT, OP_vkCmdSetScissor, OP_vkCmdSetScissorWithCount, OP_vkCmdSetShadingRateImageEnableNV, OP_vkCmdSetStencilCompareMask, OP_vkCmdSetStencilOp, OP_vkCmdSetStencilReference, OP_vkCmdSetStencilTestEnable, OP_vkCmdSetStencilWriteMask, OP_vkCmdSetTessellationDomainOriginEXT, OP_vkCmdSetVertexInputEXT, OP_vkCmdSetViewport, OP_vkCmdSetViewportShadingRatePaletteNV, OP_vkCmdSetViewportSwizzleNV, OP_vkCmdSetViewportWScalingEnableNV, OP_vkCmdSetViewportWScalingNV, OP_vkCmdSetViewportWithCount, OP_vkCmdSubpassShadingHUAWEI, OP_vkCmdTraceRaysIndirect2KHR, OP_vkCmdTraceRaysIndirectKHR, OP_vkCmdTraceRaysKHR, OP_vkCmdTraceRaysNV, OP_vkCmdUpdateBuffer, OP_vkCmdUpdateMemoryKHR, OP_vkCmdUpdatePipelineIndirectBufferNV, OP_vkCmdWaitEvents, OP_vkCmdWaitEvents2, OP_vkCmdWriteAccelerationStructuresPropertiesKHR, OP_vkCmdWriteAccelerationStructuresPropertiesNV, OP_vkCmdWriteBufferMarker2AMD, OP_vkCmdWriteBufferMarkerAMD, OP_vkCmdWriteMarkerToMemoryAMD, OP_vkCmdWriteMicromapsPropertiesEXT, OP_vkCmdWriteTimestamp, OP_vkCmdWriteTimestamp2, OP_vkCmdBeginGpaSampleAMD, OP_vkCmdBeginGpaSessionAMD, OP_vkCmdBuildAccelerationStructureNV, OP_vkCmdBuildAccelerationStructuresIndirectKHR, OP_vkCmdBuildAccelerationStructuresKHR, OP_vkCmdBuildClusterAccelerationStructureIndirectNV, OP_vkCmdBuildMicromapsEXT, OP_vkCmdBuildPartitionedAccelerationStructuresNV, OP_vkCmdConvertCooperativeVectorMatrixNV, OP_vkCmdCopyAccelerationStructureToMemoryKHR, OP_vkCmdCopyMemoryToAccelerationStructureKHR, OP_vkCmdCopyMemoryToImageIndirectNV, OP_vkCmdCopyMemoryToMicromapEXT, OP_vkCmdCopyMicromapToMemoryEXT, OP_vkCmdCuLaunchKernelNVX, OP_vkCmdDecodeVideoKHR, OP_vkCmdDrawMultiEXT, OP_vkCmdDrawMultiIndexedEXT, OP_vkCmdEncodeVideoKHR, OP_vkCmdEndGpaSessionAMD, OP_vkCmdPushDataEXT, OP_vkCmdPushDescriptorSet, OP_vkCmdPushDescriptorSet2, OP_vkCmdPushDescriptorSetWithTemplate, OP_vkCmdPushDescriptorSetWithTemplate2, OP_vkCmdSetCheckpointNV, OP_vkCmdSetPerformanceMarkerINTEL, OP_vkCmdSetPerformanceOverrideINTEL, OP_vkCmdSetPerformanceStreamMarkerINTEL, OP_vkCmdSetSampleMaskEXT, TC_NOPS };
+enum { OP_vkCmdBeginConditionalRendering2EXT, OP_vkCmdBeginConditionalRenderingEXT, OP_vkCmdBeginCustomResolveEXT, OP_vkCmdBeginDebugUtilsLabelEXT, OP_vkCmdBeginPerTileExecutionQCOM, OP_vkCmdBeginQuery, OP_vkCmdBeginQueryIndexedEXT, OP_vkCmdBeginRenderPass, OP_vkCmdBeginRenderPass2, OP_vkCmdBeginRendering, OP_vkCmdBeginShaderInstrumentationARM, OP_vkCmdBeginTransformFeedback2EXT, OP_vkCmdBeginTransformFeedbackEXT, OP_vkCmdBeginVideoCodingKHR, OP_vkCmdBindDescriptorBufferEmbeddedSamplers2EXT, OP_vkCmdBindDescriptorBufferEmbeddedSamplersEXT, OP_vkCmdBindDescriptorBuffersEXT, OP_vkCmdBindDescriptorSets, OP_vkCmdBindDescriptorSets2, OP_vkCmdBindIndexBuffer, OP_vkCmdBindIndexBuffer2, OP_vkCmdBindIndexBuffer3KHR, OP_vkCmdBindInvocationMaskHUAWEI, OP_vkCmdBindPipeline, OP_vkCmdBindPipelineShaderGroupNV, OP_vkCmdBindResourceHeapEXT, OP_vkCmdBindSamplerHeapEXT, OP_vkCmdBindShadersEXT, OP_vkCmdBindShadingRateImageNV, OP_vkCmdBindTileMemoryQCOM, OP_vkCmdBindTransformFeedbackBuffers2EXT, OP_vkCmdBindTransformFeedbackBuffersEXT, OP_vkCmdBindVertexBuffers, OP_vkCmdBindVertexBuffers2, OP_vkCmdBindVertexBuffers3KHR, OP_vkCmdBlitImage, OP_vkCmdBlitImage2, OP_vkCmdClearAttachments, OP_vkCmdClearColorImage, OP_vkCmdClearDepthStencilImage, OP_vkCmdControlVideoCodingKHR, OP_vkCmdCopyAccelerationStructureKHR, OP_vkCmdCopyAccelerationStructureNV, OP_vkCmdCopyBuffer, OP_vkCmdCopyBuffer2, OP_vkCmdCopyBufferToImage, OP_vkCmdCopyBufferToImage2, OP_vkCmdCopyGpaSessionResultsAMD, OP_vkCmdCopyImage, OP_vkCmdCopyImage2, OP_vkCmdCopyImageToBuffer, OP_vkCmdCopyImageToBuffer2, OP_vkCmdCopyImageToMemoryKHR, OP_vkCmdCopyMemoryIndirectKHR, OP_vkCmdCopyMemoryIndirectNV, OP_vkCmdCopyMemoryKHR, OP_vkCmdCopyMemoryToImageIndirectKHR, OP_vkCmdCopyMemoryToImageKHR, OP_vkCmdCopyMicromapEXT, OP_vkCmdCopyQueryPoolResults, OP_vkCmdCopyQueryPoolResultsToMemoryKHR, OP_vkCmdCopyTensorARM, OP_vkCmdDebugMarkerBeginEXT, OP_vkCmdDebugMarkerEndEXT, OP_vkCmdDebugMarkerInsertEXT, OP_vkCmdDecompressMemoryEXT, OP_vkCmdDecompressMemoryIndirectCountEXT, OP_vkCmdDecompressMemoryIndirectCountNV, OP_vkCmdDecompressMemoryNV, OP_vkCmdDispatch, OP_vkCmdDispatchBase, OP_vkCmdDispatchDataGraphARM, OP_vkCmdDispatchIndirect, OP_vkCmdDispatchIndirect2KHR, OP_vkCmdDispatchTileQCOM, OP_vkCmdDraw, OP_vkCmdDrawClusterHUAWEI, OP_vkCmdDrawClusterIndirectHUAWEI, OP_vkCmdDrawIndexed, OP_vkCmdDrawIndexedIndirect, OP_vkCmdDrawIndexedIndirect2KHR, OP_vkCmdDrawIndexedIndirectCount, OP_vkCmdDrawIndexedIndirectCount2KHR, OP_vkCmdDrawIndirect, OP_vkCmdDrawIndirect2KHR, OP_vkCmdDrawIndirectByteCount2EXT, OP_vkCmdDrawIndirectByteCountEXT, OP_vkCmdDrawIndirectCount, OP_vkCmdDrawIndirectCount2KHR, OP_vkCmdDrawMeshTasksEXT, OP_vkCmdDrawMeshTasksIndirect2EXT, OP_vkCmdDrawMeshTasksIndirectCount2EXT, OP_vkCmdDrawMeshTasksIndirectCountEXT, OP_vkCmdDrawMeshTasksIndirectCountNV, OP_vkCmdDrawMeshTasksIndirectEXT, OP_vkCmdDrawMeshTasksIndirectNV, OP_vkCmdDrawMeshTasksNV, OP_vkCmdEndConditionalRenderingEXT, OP_vkCmdEndDebugUtilsLabelEXT, OP_vkCmdEndGpaSampleAMD, OP_vkCmdEndPerTileExecutionQCOM, OP_vkCmdEndQuery, OP_vkCmdEndQueryIndexedEXT, OP_vkCmdEndRenderPass, OP_vkCmdEndRenderPass2, OP_vkCmdEndRendering, OP_vkCmdEndRendering2KHR, OP_vkCmdEndShaderInstrumentationARM, OP_vkCmdEndTransformFeedback2EXT, OP_vkCmdEndTransformFeedbackEXT, OP_vkCmdEndVideoCodingKHR, OP_vkCmdExecuteCommands, OP_vkCmdExecuteGeneratedCommandsEXT, OP_vkCmdExecuteGeneratedCommandsNV, OP_vkCmdFillBuffer, OP_vkCmdFillMemoryKHR, OP_vkCmdInsertDebugUtilsLabelEXT, OP_vkCmdNextSubpass, OP_vkCmdNextSubpass2, OP_vkCmdOpticalFlowExecuteNV, OP_vkCmdPipelineBarrier, OP_vkCmdPipelineBarrier2, OP_vkCmdPreprocessGeneratedCommandsEXT, OP_vkCmdPreprocessGeneratedCommandsNV, OP_vkCmdPushConstants, OP_vkCmdPushConstants2, OP_vkCmdResetEvent, OP_vkCmdResetEvent2, OP_vkCmdResetQueryPool, OP_vkCmdResolveImage, OP_vkCmdResolveImage2, OP_vkCmdSetAlphaToCoverageEnableEXT, OP_vkCmdSetAlphaToOneEnableEXT, OP_vkCmdSetAttachmentFeedbackLoopEnableEXT, OP_vkCmdSetBlendConstants, OP_vkCmdSetCoarseSampleOrderNV, OP_vkCmdSetColorBlendAdvancedEXT, OP_vkCmdSetColorBlendEnableEXT, OP_vkCmdSetColorBlendEquationEXT, OP_vkCmdSetColorWriteEnableEXT, OP_vkCmdSetColorWriteMaskEXT, OP_vkCmdSetComputeOccupancyPriorityNV, OP_vkCmdSetConservativeRasterizationModeEXT, OP_vkCmdSetCoverageModulationModeNV, OP_vkCmdSetCoverageModulationTableEnableNV, OP_vkCmdSetCoverageModulationTableNV, OP_vkCmdSetCoverageReductionModeNV, OP_vkCmdSetCoverageToColorEnableNV, OP_vkCmdSetCoverageToColorLocationNV, OP_vkCmdSetCullMode, OP_vkCmdSetDepthBias, OP_vkCmdSetDepthBias2EXT, OP_vkCmdSetDepthBiasEnable, OP_vkCmdSetDepthBounds, OP_vkCmdSetDepthBoundsTestEnable, OP_vkCmdSetDepthClampEnableEXT, OP_vkCmdSetDepthClampRangeEXT, OP_vkCmdSetDepthClipEnableEXT, OP_vkCmdSetDepthClipNegativeOneToOneEXT, OP_vkCmdSetDepthCompareOp, OP_vkCmdSetDepthTestEnable, OP_vkCmdSetDepthWriteEnable, OP_vkCmdSetDescriptorBufferOffsets2EXT, OP_vkCmdSetDescriptorBufferOffsetsEXT, OP_vkCmdSetDeviceMask, OP_vkCmdSetDiscardRectangleEXT, OP_vkCmdSetDiscardRectangleEnableEXT, OP_vkCmdSetDiscardRectangleModeEXT, OP_vkCmdSetDispatchParametersARM, OP_vkCmdSetEvent, OP_vkCmdSetEvent2, OP_vkCmdSetExclusiveScissorEnableNV, OP_vkCmdSetExclusiveScissorNV, OP_vkCmdSetExtraPrimitiveOverestimationSizeEXT, OP_vkCmdSetFragmentShadingRateEnumNV, OP_vkCmdSetFragmentShadingRateKHR, OP_vkCmdSetFrontFace, OP_vkCmdSetLineRasterizationModeEXT, OP_vkCmdSetLineStipple, OP_vkCmdSetLineStippleEnableEXT, OP_vkCmdSetLineWidth, OP_vkCmdSetLogicOpEXT, OP_vkCmdSetLogicOpEnableEXT, OP_vkCmdSetPatchControlPointsEXT, OP_vkCmdSetPolygonModeEXT, OP_vkCmdSetPrimitiveRestartEnable, OP_vkCmdSetPrimitiveRestartIndexEXT, OP_vkCmdSetPrimitiveTopology, OP_vkCmdSetProvokingVertexModeEXT, OP_vkCmdSetRasterizationSamplesEXT, OP_vkCmdSetRasterizationStreamEXT, OP_vkCmdSetRasterizerDiscardEnable, OP_vkCmdSetRayTracingPipelineStackSizeKHR, OP_vkCmdSetRenderingAttachmentLocations, OP_vkCmdSetRenderingInputAttachmentIndices, OP_vkCmdSetRepresentativeFragmentTestEnableNV, OP_vkCmdSetSampleLocationsEXT, OP_vkCmdSetSampleLocationsEnableEXT, OP_vkCmdSetScissor, OP_vkCmdSetScissorWithCount, OP_vkCmdSetShadingRateImageEnableNV, OP_vkCmdSetStencilCompareMask, OP_vkCmdSetStencilOp, OP_vkCmdSetStencilReference, OP_vkCmdSetStencilTestEnable, OP_vkCmdSetStencilWriteMask, OP_vkCmdSetTessellationDomainOriginEXT, OP_vkCmdSetVertexInputEXT, OP_vkCmdSetViewport, OP_vkCmdSetViewportShadingRatePaletteNV, OP_vkCmdSetViewportSwizzleNV, OP_vkCmdSetViewportWScalingEnableNV, OP_vkCmdSetViewportWScalingNV, OP_vkCmdSetViewportWithCount, OP_vkCmdSubpassShadingHUAWEI, OP_vkCmdTraceRaysIndirect2KHR, OP_vkCmdTraceRaysIndirectKHR, OP_vkCmdTraceRaysKHR, OP_vkCmdTraceRaysNV, OP_vkCmdUpdateBuffer, OP_vkCmdUpdateMemoryKHR, OP_vkCmdUpdatePipelineIndirectBufferNV, OP_vkCmdWaitEvents, OP_vkCmdWaitEvents2, OP_vkCmdWriteAccelerationStructuresPropertiesKHR, OP_vkCmdWriteAccelerationStructuresPropertiesNV, OP_vkCmdWriteBufferMarker2AMD, OP_vkCmdWriteBufferMarkerAMD, OP_vkCmdWriteMarkerToMemoryAMD, OP_vkCmdWriteMicromapsPropertiesEXT, OP_vkCmdWriteTimestamp, OP_vkCmdWriteTimestamp2, OP_vkCmdBeginGpaSampleAMD, OP_vkCmdBeginGpaSessionAMD, OP_vkCmdBuildAccelerationStructureNV, OP_vkCmdBuildAccelerationStructuresIndirectKHR, OP_vkCmdBuildAccelerationStructuresKHR, OP_vkCmdBuildClusterAccelerationStructureIndirectNV, OP_vkCmdBuildMicromapsEXT, OP_vkCmdBuildPartitionedAccelerationStructuresNV, OP_vkCmdConvertCooperativeVectorMatrixNV, OP_vkCmdCopyAccelerationStructureToMemoryKHR, OP_vkCmdCopyMemoryToAccelerationStructureKHR, OP_vkCmdCopyMemoryToImageIndirectNV, OP_vkCmdCopyMemoryToMicromapEXT, OP_vkCmdCopyMicromapToMemoryEXT, OP_vkCmdCuLaunchKernelNVX, OP_vkCmdDecodeVideoKHR, OP_vkCmdDrawMultiEXT, OP_vkCmdDrawMultiIndexedEXT, OP_vkCmdEncodeVideoKHR, OP_vkCmdEndGpaSessionAMD, OP_vkCmdPushDataEXT, OP_vkCmdPushDescriptorSet, OP_vkCmdPushDescriptorSet2, OP_vkCmdPushDescriptorSetWithTemplate, OP_vkCmdPushDescriptorSetWithTemplate2, OP_vkCmdSetCheckpointNV, OP_vkCmdSetPerformanceMarkerINTEL, OP_vkCmdSetPerformanceOverrideINTEL, OP_vkCmdSetPerformanceStreamMarkerINTEL, OP_vkCmdSetSampleMaskEXT, OP_vkDestroyAccelerationStructureKHR, OP_vkDestroyAccelerationStructureNV, OP_vkDestroyBuffer, OP_vkDestroyBufferView, OP_vkDestroyCuFunctionNVX, OP_vkDestroyCuModuleNVX, OP_vkDestroyDataGraphPipelineSessionARM, OP_vkDestroyDeferredOperationKHR, OP_vkDestroyDescriptorPool, OP_vkDestroyDescriptorSetLayout, OP_vkDestroyDescriptorUpdateTemplate, OP_vkDestroyEvent, OP_vkDestroyExternalComputeQueueNV, OP_vkDestroyFence, OP_vkDestroyFramebuffer, OP_vkDestroyGpaSessionAMD, OP_vkDestroyImage, OP_vkDestroyImageView, OP_vkDestroyIndirectCommandsLayoutEXT, OP_vkDestroyIndirectCommandsLayoutNV, OP_vkDestroyIndirectExecutionSetEXT, OP_vkDestroyMicromapEXT, OP_vkDestroyOpticalFlowSessionNV, OP_vkDestroyPipeline, OP_vkDestroyPipelineBinaryKHR, OP_vkDestroyPipelineCache, OP_vkDestroyPipelineLayout, OP_vkDestroyPrivateDataSlot, OP_vkDestroyQueryPool, OP_vkDestroyRenderPass, OP_vkDestroySampler, OP_vkDestroySamplerYcbcrConversion, OP_vkDestroySemaphore, OP_vkDestroyShaderEXT, OP_vkDestroyShaderInstrumentationARM, OP_vkDestroyShaderModule, OP_vkDestroySwapchainKHR, OP_vkDestroyTensorARM, OP_vkDestroyTensorViewARM, OP_vkDestroyValidationCacheEXT, OP_vkDestroyVideoSessionKHR, OP_vkDestroyVideoSessionParametersKHR, OP_vkFreeDescriptorSets, OP_vkFreeMemory, OP_vkResetDescriptorPool, TC_NOPS };
 PFN_vkVoidFunction tc_next[TC_NOPS];
 typedef struct { TcHdr h; VkCommandBuffer cb; const VkConditionalRenderingBeginInfo2EXT *pConditionalRenderingBegin; } TcP_vkCmdBeginConditionalRendering2EXT;
 static void tcr_vkCmdBeginConditionalRendering2EXT(TcHdr *h) {
@@ -7228,6 +7228,188 @@ static VKAPI_ATTR void VKAPI_CALL tcs_vkCmdSetSampleMaskEXT(VkCommandBuffer comm
     tc_sync_direct(commandBuffer);
     ((PFN_vkCmdSetSampleMaskEXT)tc_next[OP_vkCmdSetSampleMaskEXT])(commandBuffer, samples, pSampleMask);
 }
+
+/* ---- destruição/liberação de objetos: drena a fila antes ---- */
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyAccelerationStructureKHR(VkDevice device, VkAccelerationStructureKHR accelerationStructure, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyAccelerationStructureKHR)tc_next[OP_vkDestroyAccelerationStructureKHR])(device, accelerationStructure, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyAccelerationStructureNV(VkDevice device, VkAccelerationStructureNV accelerationStructure, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyAccelerationStructureNV)tc_next[OP_vkDestroyAccelerationStructureNV])(device, accelerationStructure, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyBuffer(VkDevice device, VkBuffer buffer, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyBuffer)tc_next[OP_vkDestroyBuffer])(device, buffer, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyBufferView(VkDevice device, VkBufferView bufferView, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyBufferView)tc_next[OP_vkDestroyBufferView])(device, bufferView, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyCuFunctionNVX(VkDevice device, VkCuFunctionNVX function, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyCuFunctionNVX)tc_next[OP_vkDestroyCuFunctionNVX])(device, function, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyCuModuleNVX(VkDevice device, VkCuModuleNVX module, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyCuModuleNVX)tc_next[OP_vkDestroyCuModuleNVX])(device, module, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyDataGraphPipelineSessionARM(VkDevice device, VkDataGraphPipelineSessionARM session, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyDataGraphPipelineSessionARM)tc_next[OP_vkDestroyDataGraphPipelineSessionARM])(device, session, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyDeferredOperationKHR(VkDevice device, VkDeferredOperationKHR operation, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyDeferredOperationKHR)tc_next[OP_vkDestroyDeferredOperationKHR])(device, operation, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyDescriptorPool(VkDevice device, VkDescriptorPool descriptorPool, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyDescriptorPool)tc_next[OP_vkDestroyDescriptorPool])(device, descriptorPool, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyDescriptorSetLayout(VkDevice device, VkDescriptorSetLayout descriptorSetLayout, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyDescriptorSetLayout)tc_next[OP_vkDestroyDescriptorSetLayout])(device, descriptorSetLayout, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyDescriptorUpdateTemplate(VkDevice device, VkDescriptorUpdateTemplate descriptorUpdateTemplate, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyDescriptorUpdateTemplate)tc_next[OP_vkDestroyDescriptorUpdateTemplate])(device, descriptorUpdateTemplate, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyEvent(VkDevice device, VkEvent event, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyEvent)tc_next[OP_vkDestroyEvent])(device, event, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyExternalComputeQueueNV(VkDevice device, VkExternalComputeQueueNV externalQueue, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyExternalComputeQueueNV)tc_next[OP_vkDestroyExternalComputeQueueNV])(device, externalQueue, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyFence(VkDevice device, VkFence fence, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyFence)tc_next[OP_vkDestroyFence])(device, fence, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyFramebuffer(VkDevice device, VkFramebuffer framebuffer, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyFramebuffer)tc_next[OP_vkDestroyFramebuffer])(device, framebuffer, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyGpaSessionAMD(VkDevice device, VkGpaSessionAMD gpaSession, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyGpaSessionAMD)tc_next[OP_vkDestroyGpaSessionAMD])(device, gpaSession, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyImage(VkDevice device, VkImage image, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyImage)tc_next[OP_vkDestroyImage])(device, image, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyImageView(VkDevice device, VkImageView imageView, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyImageView)tc_next[OP_vkDestroyImageView])(device, imageView, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyIndirectCommandsLayoutEXT(VkDevice device, VkIndirectCommandsLayoutEXT indirectCommandsLayout, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyIndirectCommandsLayoutEXT)tc_next[OP_vkDestroyIndirectCommandsLayoutEXT])(device, indirectCommandsLayout, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyIndirectCommandsLayoutNV(VkDevice device, VkIndirectCommandsLayoutNV indirectCommandsLayout, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyIndirectCommandsLayoutNV)tc_next[OP_vkDestroyIndirectCommandsLayoutNV])(device, indirectCommandsLayout, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyIndirectExecutionSetEXT(VkDevice device, VkIndirectExecutionSetEXT indirectExecutionSet, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyIndirectExecutionSetEXT)tc_next[OP_vkDestroyIndirectExecutionSetEXT])(device, indirectExecutionSet, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyMicromapEXT(VkDevice device, VkMicromapEXT micromap, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyMicromapEXT)tc_next[OP_vkDestroyMicromapEXT])(device, micromap, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyOpticalFlowSessionNV(VkDevice device, VkOpticalFlowSessionNV session, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyOpticalFlowSessionNV)tc_next[OP_vkDestroyOpticalFlowSessionNV])(device, session, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyPipeline(VkDevice device, VkPipeline pipeline, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyPipeline)tc_next[OP_vkDestroyPipeline])(device, pipeline, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyPipelineBinaryKHR(VkDevice device, VkPipelineBinaryKHR pipelineBinary, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyPipelineBinaryKHR)tc_next[OP_vkDestroyPipelineBinaryKHR])(device, pipelineBinary, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyPipelineCache(VkDevice device, VkPipelineCache pipelineCache, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyPipelineCache)tc_next[OP_vkDestroyPipelineCache])(device, pipelineCache, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyPipelineLayout(VkDevice device, VkPipelineLayout pipelineLayout, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyPipelineLayout)tc_next[OP_vkDestroyPipelineLayout])(device, pipelineLayout, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyPrivateDataSlot(VkDevice device, VkPrivateDataSlot privateDataSlot, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyPrivateDataSlot)tc_next[OP_vkDestroyPrivateDataSlot])(device, privateDataSlot, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyQueryPool(VkDevice device, VkQueryPool queryPool, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyQueryPool)tc_next[OP_vkDestroyQueryPool])(device, queryPool, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyRenderPass(VkDevice device, VkRenderPass renderPass, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyRenderPass)tc_next[OP_vkDestroyRenderPass])(device, renderPass, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroySampler(VkDevice device, VkSampler sampler, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroySampler)tc_next[OP_vkDestroySampler])(device, sampler, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroySamplerYcbcrConversion(VkDevice device, VkSamplerYcbcrConversion ycbcrConversion, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroySamplerYcbcrConversion)tc_next[OP_vkDestroySamplerYcbcrConversion])(device, ycbcrConversion, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroySemaphore(VkDevice device, VkSemaphore semaphore, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroySemaphore)tc_next[OP_vkDestroySemaphore])(device, semaphore, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyShaderEXT(VkDevice device, VkShaderEXT shader, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyShaderEXT)tc_next[OP_vkDestroyShaderEXT])(device, shader, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyShaderInstrumentationARM(VkDevice device, VkShaderInstrumentationARM instrumentation, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyShaderInstrumentationARM)tc_next[OP_vkDestroyShaderInstrumentationARM])(device, instrumentation, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyShaderModule(VkDevice device, VkShaderModule shaderModule, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyShaderModule)tc_next[OP_vkDestroyShaderModule])(device, shaderModule, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroySwapchainKHR(VkDevice device, VkSwapchainKHR swapchain, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroySwapchainKHR)tc_next[OP_vkDestroySwapchainKHR])(device, swapchain, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyTensorARM(VkDevice device, VkTensorARM tensor, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyTensorARM)tc_next[OP_vkDestroyTensorARM])(device, tensor, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyTensorViewARM(VkDevice device, VkTensorViewARM tensorView, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyTensorViewARM)tc_next[OP_vkDestroyTensorViewARM])(device, tensorView, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyValidationCacheEXT(VkDevice device, VkValidationCacheEXT validationCache, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyValidationCacheEXT)tc_next[OP_vkDestroyValidationCacheEXT])(device, validationCache, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyVideoSessionKHR(VkDevice device, VkVideoSessionKHR videoSession, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyVideoSessionKHR)tc_next[OP_vkDestroyVideoSessionKHR])(device, videoSession, pAllocator);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkDestroyVideoSessionParametersKHR(VkDevice device, VkVideoSessionParametersKHR videoSessionParameters, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkDestroyVideoSessionParametersKHR)tc_next[OP_vkDestroyVideoSessionParametersKHR])(device, videoSessionParameters, pAllocator);
+}
+static VKAPI_ATTR VkResult VKAPI_CALL tcd_vkFreeDescriptorSets(VkDevice device, VkDescriptorPool descriptorPool, uint32_t descriptorSetCount, const VkDescriptorSet* pDescriptorSets) {
+    tc_drain_obj();
+    return ((PFN_vkFreeDescriptorSets)tc_next[OP_vkFreeDescriptorSets])(device, descriptorPool, descriptorSetCount, pDescriptorSets);
+}
+static VKAPI_ATTR void VKAPI_CALL tcd_vkFreeMemory(VkDevice device, VkDeviceMemory memory, const VkAllocationCallbacks* pAllocator) {
+    tc_drain_obj();
+    ((PFN_vkFreeMemory)tc_next[OP_vkFreeMemory])(device, memory, pAllocator);
+}
+static VKAPI_ATTR VkResult VKAPI_CALL tcd_vkResetDescriptorPool(VkDevice device, VkDescriptorPool descriptorPool, VkDescriptorPoolResetFlags flags) {
+    tc_drain_obj();
+    return ((PFN_vkResetDescriptorPool)tc_next[OP_vkResetDescriptorPool])(device, descriptorPool, flags);
+}
 long tc_extra_VkCommandBufferBeginInfo(const VkCommandBufferBeginInfo *s) { return tcx_VkCommandBufferBeginInfo(s, 1); }
 void tc_fix_VkCommandBufferBeginInfo(VkCommandBufferBeginInfo *d, const VkCommandBufferBeginInfo *s, char **cur) { tcf_VkCommandBufferBeginInfo(d, s, cur, 1); }
 
@@ -7543,6 +7725,54 @@ const TcEnt tc_tab[] = {
     { "vkCmdWriteTimestamp", OP_vkCmdWriteTimestamp, (PFN_vkVoidFunction)tcw_vkCmdWriteTimestamp },
     { "vkCmdWriteTimestamp2", OP_vkCmdWriteTimestamp2, (PFN_vkVoidFunction)tcw_vkCmdWriteTimestamp2 },
     { "vkCmdWriteTimestamp2KHR", OP_vkCmdWriteTimestamp2, (PFN_vkVoidFunction)tcw_vkCmdWriteTimestamp2 },
+    { "vkDestroyAccelerationStructureKHR", OP_vkDestroyAccelerationStructureKHR, (PFN_vkVoidFunction)tcd_vkDestroyAccelerationStructureKHR },
+    { "vkDestroyAccelerationStructureNV", OP_vkDestroyAccelerationStructureNV, (PFN_vkVoidFunction)tcd_vkDestroyAccelerationStructureNV },
+    { "vkDestroyBuffer", OP_vkDestroyBuffer, (PFN_vkVoidFunction)tcd_vkDestroyBuffer },
+    { "vkDestroyBufferView", OP_vkDestroyBufferView, (PFN_vkVoidFunction)tcd_vkDestroyBufferView },
+    { "vkDestroyCuFunctionNVX", OP_vkDestroyCuFunctionNVX, (PFN_vkVoidFunction)tcd_vkDestroyCuFunctionNVX },
+    { "vkDestroyCuModuleNVX", OP_vkDestroyCuModuleNVX, (PFN_vkVoidFunction)tcd_vkDestroyCuModuleNVX },
+    { "vkDestroyDataGraphPipelineSessionARM", OP_vkDestroyDataGraphPipelineSessionARM, (PFN_vkVoidFunction)tcd_vkDestroyDataGraphPipelineSessionARM },
+    { "vkDestroyDeferredOperationKHR", OP_vkDestroyDeferredOperationKHR, (PFN_vkVoidFunction)tcd_vkDestroyDeferredOperationKHR },
+    { "vkDestroyDescriptorPool", OP_vkDestroyDescriptorPool, (PFN_vkVoidFunction)tcd_vkDestroyDescriptorPool },
+    { "vkDestroyDescriptorSetLayout", OP_vkDestroyDescriptorSetLayout, (PFN_vkVoidFunction)tcd_vkDestroyDescriptorSetLayout },
+    { "vkDestroyDescriptorUpdateTemplate", OP_vkDestroyDescriptorUpdateTemplate, (PFN_vkVoidFunction)tcd_vkDestroyDescriptorUpdateTemplate },
+    { "vkDestroyDescriptorUpdateTemplateKHR", OP_vkDestroyDescriptorUpdateTemplate, (PFN_vkVoidFunction)tcd_vkDestroyDescriptorUpdateTemplate },
+    { "vkDestroyEvent", OP_vkDestroyEvent, (PFN_vkVoidFunction)tcd_vkDestroyEvent },
+    { "vkDestroyExternalComputeQueueNV", OP_vkDestroyExternalComputeQueueNV, (PFN_vkVoidFunction)tcd_vkDestroyExternalComputeQueueNV },
+    { "vkDestroyFence", OP_vkDestroyFence, (PFN_vkVoidFunction)tcd_vkDestroyFence },
+    { "vkDestroyFramebuffer", OP_vkDestroyFramebuffer, (PFN_vkVoidFunction)tcd_vkDestroyFramebuffer },
+    { "vkDestroyGpaSessionAMD", OP_vkDestroyGpaSessionAMD, (PFN_vkVoidFunction)tcd_vkDestroyGpaSessionAMD },
+    { "vkDestroyImage", OP_vkDestroyImage, (PFN_vkVoidFunction)tcd_vkDestroyImage },
+    { "vkDestroyImageView", OP_vkDestroyImageView, (PFN_vkVoidFunction)tcd_vkDestroyImageView },
+    { "vkDestroyIndirectCommandsLayoutEXT", OP_vkDestroyIndirectCommandsLayoutEXT, (PFN_vkVoidFunction)tcd_vkDestroyIndirectCommandsLayoutEXT },
+    { "vkDestroyIndirectCommandsLayoutNV", OP_vkDestroyIndirectCommandsLayoutNV, (PFN_vkVoidFunction)tcd_vkDestroyIndirectCommandsLayoutNV },
+    { "vkDestroyIndirectExecutionSetEXT", OP_vkDestroyIndirectExecutionSetEXT, (PFN_vkVoidFunction)tcd_vkDestroyIndirectExecutionSetEXT },
+    { "vkDestroyMicromapEXT", OP_vkDestroyMicromapEXT, (PFN_vkVoidFunction)tcd_vkDestroyMicromapEXT },
+    { "vkDestroyOpticalFlowSessionNV", OP_vkDestroyOpticalFlowSessionNV, (PFN_vkVoidFunction)tcd_vkDestroyOpticalFlowSessionNV },
+    { "vkDestroyPipeline", OP_vkDestroyPipeline, (PFN_vkVoidFunction)tcd_vkDestroyPipeline },
+    { "vkDestroyPipelineBinaryKHR", OP_vkDestroyPipelineBinaryKHR, (PFN_vkVoidFunction)tcd_vkDestroyPipelineBinaryKHR },
+    { "vkDestroyPipelineCache", OP_vkDestroyPipelineCache, (PFN_vkVoidFunction)tcd_vkDestroyPipelineCache },
+    { "vkDestroyPipelineLayout", OP_vkDestroyPipelineLayout, (PFN_vkVoidFunction)tcd_vkDestroyPipelineLayout },
+    { "vkDestroyPrivateDataSlot", OP_vkDestroyPrivateDataSlot, (PFN_vkVoidFunction)tcd_vkDestroyPrivateDataSlot },
+    { "vkDestroyPrivateDataSlotEXT", OP_vkDestroyPrivateDataSlot, (PFN_vkVoidFunction)tcd_vkDestroyPrivateDataSlot },
+    { "vkDestroyQueryPool", OP_vkDestroyQueryPool, (PFN_vkVoidFunction)tcd_vkDestroyQueryPool },
+    { "vkDestroyRenderPass", OP_vkDestroyRenderPass, (PFN_vkVoidFunction)tcd_vkDestroyRenderPass },
+    { "vkDestroySampler", OP_vkDestroySampler, (PFN_vkVoidFunction)tcd_vkDestroySampler },
+    { "vkDestroySamplerYcbcrConversion", OP_vkDestroySamplerYcbcrConversion, (PFN_vkVoidFunction)tcd_vkDestroySamplerYcbcrConversion },
+    { "vkDestroySamplerYcbcrConversionKHR", OP_vkDestroySamplerYcbcrConversion, (PFN_vkVoidFunction)tcd_vkDestroySamplerYcbcrConversion },
+    { "vkDestroySemaphore", OP_vkDestroySemaphore, (PFN_vkVoidFunction)tcd_vkDestroySemaphore },
+    { "vkDestroyShaderEXT", OP_vkDestroyShaderEXT, (PFN_vkVoidFunction)tcd_vkDestroyShaderEXT },
+    { "vkDestroyShaderInstrumentationARM", OP_vkDestroyShaderInstrumentationARM, (PFN_vkVoidFunction)tcd_vkDestroyShaderInstrumentationARM },
+    { "vkDestroyShaderModule", OP_vkDestroyShaderModule, (PFN_vkVoidFunction)tcd_vkDestroyShaderModule },
+    { "vkDestroySwapchainKHR", OP_vkDestroySwapchainKHR, (PFN_vkVoidFunction)tcd_vkDestroySwapchainKHR },
+    { "vkDestroyTensorARM", OP_vkDestroyTensorARM, (PFN_vkVoidFunction)tcd_vkDestroyTensorARM },
+    { "vkDestroyTensorViewARM", OP_vkDestroyTensorViewARM, (PFN_vkVoidFunction)tcd_vkDestroyTensorViewARM },
+    { "vkDestroyValidationCacheEXT", OP_vkDestroyValidationCacheEXT, (PFN_vkVoidFunction)tcd_vkDestroyValidationCacheEXT },
+    { "vkDestroyVideoSessionKHR", OP_vkDestroyVideoSessionKHR, (PFN_vkVoidFunction)tcd_vkDestroyVideoSessionKHR },
+    { "vkDestroyVideoSessionParametersKHR", OP_vkDestroyVideoSessionParametersKHR, (PFN_vkVoidFunction)tcd_vkDestroyVideoSessionParametersKHR },
+    { "vkFreeDescriptorSets", OP_vkFreeDescriptorSets, (PFN_vkVoidFunction)tcd_vkFreeDescriptorSets },
+    { "vkFreeMemory", OP_vkFreeMemory, (PFN_vkVoidFunction)tcd_vkFreeMemory },
+    { "vkResetDescriptorPool", OP_vkResetDescriptorPool, (PFN_vkVoidFunction)tcd_vkResetDescriptorPool },
 };
-const int tc_ntab = 311;
+const int tc_ntab = 359;
 const int tc_nok = 232, tc_nsync = 30;

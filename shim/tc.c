@@ -7,8 +7,10 @@
  * buffer (≈1,7–2,4 µs por draw no r49) sai da thread do jogo e roda em paralelo noutro núcleo.
  *
  * Regras de correção:
- *  - Uma só thread dona por vez (a primeira que grava). Outras threads: drenam a fila e chamam direto.
- *    Se a dona morrer, outra thread assume (a dona morta não pode estar gravando).
+ *  - Uma só thread dona por vez. A posse se libera em todo vkEndCommandBuffer da dona e a próxima
+ *    thread que gravar assume. Outras threads: drenam a fila e chamam direto. Se a dona morrer no meio
+ *    de um command buffer, outra thread assume (checagem 1x/s).
+ *  - vkDestroy*, vkFree*, vkResetDescriptorPool drenam antes (objeto ainda citado por pacotes na fila).
  *  - vkBegin/EndCommandBuffer viram pacotes (devolvem VK_SUCCESS; erro do driver fica guardado e
  *    volta no próximo vkQueueSubmit).
  *  - Drenam antes (esperam a worker alcançar tudo o que já foi gravado): submits, reset/free de
@@ -47,9 +49,10 @@ static _Atomic int owner_tid, owner_nice = 99, worker_nice = 99;
 static pthread_t worker;
 static _Atomic int worker_started;
 static pthread_mutex_t claim_mu = PTHREAD_MUTEX_INITIALIZER;
+static int last_owner_logged;
 static _Atomic int sticky_err;       /* VkResult de Begin/End que falhou na worker */
 /* estatística (lida pelo HUD/log) */
-_Atomic uint64_t tc_n_direct, tc_n_drain, tc_n_wait_ns, tc_n_full;
+_Atomic uint64_t tc_n_direct, tc_n_drain, tc_n_wait_ns, tc_n_full, tc_busy_ns;
 
 #define RING_BYTES (16u << 20)
 
@@ -104,12 +107,14 @@ static void *worker_main(void *arg) {
             atomic_store(&tc_worker_sleeping, 0);
             continue;
         }
+        uint64_t b0 = now_ns();
         while (r != w) {
             TcHdr *h = (TcHdr *)(tc_ring.buf + (r & tc_ring.mask));
             if (h->fn) h->fn(h);
             r += h->size;
             atomic_store_explicit(&tc_ring.r, r, memory_order_release);
         }
+        atomic_fetch_add_explicit(&tc_busy_ns, now_ns() - b0, memory_order_relaxed);
     }
     return NULL;
 }
@@ -157,6 +162,9 @@ void tc_sync_direct(VkCommandBuffer cb) {
     atomic_fetch_add_explicit(&tc_n_direct, 1, memory_order_relaxed);
     drain();
 }
+
+/* vkDestroy*, vkFree*: o objeto pode estar em comandos que a worker ainda vai repassar */
+void tc_drain_obj(void) { drain(); }
 
 void *tc_alloc_slow(size_t sz, void (*fn)(TcHdr *)) {
     size_t need = TC_AL(sz);
@@ -206,7 +214,7 @@ unsigned tc_claim(void) {
     pthread_mutex_lock(&claim_mu);
     unsigned g2 = atomic_load(&tc_gen);
     if (g2 != g) { pthread_mutex_unlock(&claim_mu); return 0; }   /* outra thread assumiu antes */
-    drain();                                    /* o que a dona antiga deixou na fila vai antes */
+    /* sem dreno: o anel é FIFO, então o que a dona anterior gravou continua antes do que a nova grava */
     if (!atomic_load(&worker_started)) {
         pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, 1 << 20);
         errno = 0; int nv0 = getpriority(PRIO_PROCESS, me); if (!errno) atomic_store(&owner_nice, nv0);
@@ -216,11 +224,12 @@ unsigned tc_claim(void) {
     errno = 0; int nv = getpriority(PRIO_PROCESS, me); if (!errno) atomic_store(&owner_nice, nv);
     tc_ring.lw = atomic_load(&tc_ring.w);
     atomic_store(&owner_tid, me);
-    unsigned ng = g2 + 1; if (!ng) ng = 1;
+    static unsigned gen_ctr;                    /* só cresce: uma geração antiga nunca volta a valer */
+    unsigned ng = ++gen_ctr; if (!ng) ng = ++gen_ctr;
     tc_tl_gen = ng;
     atomic_store(&tc_gen, ng);
     pthread_mutex_unlock(&claim_mu);
-    LOGI("tc: thread %d grava na fila (geração %u)", me, ng);
+    if (me != last_owner_logged) { last_owner_logged = me; LOGI("tc: thread %d grava na fila (geração %u)", me, ng); }
     return 1;
 }
 
@@ -271,7 +280,14 @@ static void r_ecb(TcHdr *h) {
 static VKAPI_ATTR VkResult VKAPI_CALL w_ecb(VkCommandBuffer cb) {
     if (tc_mine(cb)) {
         PEnd *p = tc_alloc(sizeof *p, r_ecb);
-        if (p) { p->cb = cb; tc_commit(&p->h); return VK_SUCCESS; }
+        if (p) {
+            p->cb = cb; tc_commit(&p->h);
+            /* fim de um command buffer: a posse fica livre. Quem gravar a seguir assume (normalmente a
+               mesma thread, ~100 ns por command buffer). Assim uma thread de carregamento que gravou
+               primeiro não prende a fila longe da thread de render. */
+            atomic_store(&tc_gen, 0);
+            return VK_SUCCESS;
+        }
     }
     tc_sync_direct(cb);
     return n_ecb(cb);
@@ -336,13 +352,15 @@ PFN_vkVoidFunction tc_wrap(const char *name, PFN_vkVoidFunction next) {
     if (!tc_on) return next;
     for (unsigned i = 0; i < sizeof hand / sizeof *hand; i++)
         if (!strcmp(name, hand[i].name)) { *hand[i].next = (void *)next; return hand[i].fn; }
-    if (strncmp(name, "vkCmd", 5)) return next;
+    int is_cmd = !strncmp(name, "vkCmd", 5);
+    if (!is_cmd && strncmp(name, "vkDestroy", 9) && strncmp(name, "vkFree", 6) && strcmp(name, "vkResetDescriptorPool")) return next;
     int lo = 0, hi = tc_ntab - 1;
     while (lo <= hi) {
         int mid = (lo + hi) / 2, c = strcmp(name, tc_tab[mid].name);
         if (!c) { tc_next[tc_tab[mid].op] = next; return tc_tab[mid].fn; }
         if (c < 0) hi = mid - 1; else lo = mid + 1;
     }
+    if (!is_cmd) return next;   /* destruição de objeto de instância/plataforma: não toca a fila */
     /* vkCmd* que o vk.xml desta versão não conhece: não dá para garantir ordem → desliga a fila */
     LOGE("tc: %s desconhecido pelo gerador; fila desligada por segurança", name);
     tc_on = 0;
@@ -354,4 +372,11 @@ void tc_stats(char *out, size_t n) {
              (unsigned long long)atomic_load(&tc_n_direct),
              (unsigned long long)atomic_load(&tc_n_drain), atomic_load(&tc_n_wait_ns) / 1e6,
              (unsigned long long)atomic_load(&tc_n_full));
+}
+
+/* HUD: tira (e zera) os acumulados desde a última chamada */
+void tc_hud_take(double *wait_ms, double *busy_ms, double *direct) {
+    *wait_ms = atomic_exchange(&tc_n_wait_ns, 0) / 1e6;
+    *busy_ms = atomic_exchange(&tc_busy_ns, 0) / 1e6;
+    *direct = (double)atomic_exchange(&tc_n_direct, 0);
 }

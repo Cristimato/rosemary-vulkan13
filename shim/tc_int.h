@@ -37,7 +37,8 @@ extern __thread unsigned tc_tl_gen;
 unsigned tc_claim(void);                       /* caminho lento: tenta virar dona */
 void *tc_alloc_slow(size_t sz, void (*fn)(TcHdr *));
 void tc_wake_worker(void);
-void tc_sync_direct(VkCommandBuffer cb);       /* drena a fila (se houver) antes de chamar o driver direto */
+void tc_sync_direct(VkCommandBuffer cb);
+void tc_drain_obj(void);                       /* vkDestroy*, vkFree*: drena antes */       /* drena a fila (se houver) antes de chamar o driver direto */
 extern _Atomic int tc_worker_sleeping;
 
 /* a thread atual grava na fila? */

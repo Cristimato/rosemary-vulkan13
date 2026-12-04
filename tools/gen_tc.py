@@ -141,6 +141,8 @@ class Cmd:
 
 
 cmds, aliases = {}, []
+drain_cmds = {}
+HAND_DRAIN = {'vkDestroyCommandPool', 'vkFreeCommandBuffers', 'vkDestroyDevice'}
 for c in root.find('commands').findall('command'):
     if not api_ok(c):
         continue
@@ -149,7 +151,16 @@ for c in root.find('commands').findall('command'):
         continue
     p = c.find('proto')
     name = p.find('name').text
-    if not name.startswith('vkCmd') or name in excl_cmds or name not in req_cmds:
+    if name in excl_cmds or name not in req_cmds:
+        continue
+    if not name.startswith('vkCmd'):
+        # vkDestroy*/vkFree*/vkResetDescriptorPool de dispositivo: drenam a fila antes (a spec deixa destruir
+        # um objeto depois de gravar e antes do submit; a worker ainda pode estar usando ele)
+        ps = [x for x in c.findall('param') if api_ok(x)]
+        if (name.startswith('vkDestroy') or name.startswith('vkFree') or name == 'vkResetDescriptorPool') \
+                and name not in HAND_DRAIN and ps and ps[0].find('type').text == 'VkDevice':
+            dm = Cmd(); dm.name = name; dm.ret = p.find('type').text; dm.params = [Mem(x) for x in ps]
+            drain_cmds[name] = dm
         continue
     cm = Cmd()
     cm.name = name
@@ -492,7 +503,8 @@ emit_struct_funcs()
 
 W('')
 W('/* ---- comandos com cópia profunda ---- */')
-W(f'enum {{ ' + ', '.join(f'OP_{c.name}' for c in ok_cmds + sync_cmds) + ', TC_NOPS };')
+dlist = [drain_cmds[k] for k in sorted(drain_cmds)]
+W(f'enum {{ ' + ', '.join(f'OP_{c.name}' for c in ok_cmds + sync_cmds + dlist) + ', TC_NOPS };')
 W('PFN_vkVoidFunction tc_next[TC_NOPS];')
 for c in ok_cmds:
     n = c.name
@@ -568,6 +580,17 @@ for c in sync_cmds:
     W(f'    {rv}((PFN_{n})tc_next[OP_{n}])(' + ', '.join(p.name for p in pr) + ');')
     W('}')
 
+W('')
+W('/* ---- destruição/liberação de objetos: drena a fila antes ---- */')
+for c in dlist:
+    n = c.name
+    pr = c.params
+    rv = '' if c.ret == 'void' else 'return '
+    W(f'static VKAPI_ATTR {c.ret} VKAPI_CALL tcd_{n}(' + ', '.join(decl(p) for p in pr) + ') {')
+    W('    tc_drain_obj();')
+    W(f'    {rv}((PFN_{n})tc_next[OP_{n}])(' + ', '.join(p.name for p in pr) + ');')
+    W('}')
+
 # copiador público do BeginInfo (tc.c usa)
 W('long tc_extra_VkCommandBufferBeginInfo(const VkCommandBufferBeginInfo *s) { return tcx_VkCommandBufferBeginInfo(s, 1); }')
 W('void tc_fix_VkCommandBufferBeginInfo(VkCommandBufferBeginInfo *d, const VkCommandBufferBeginInfo *s, char **cur) { tcf_VkCommandBufferBeginInfo(d, s, cur, 1); }')
@@ -583,6 +606,9 @@ for c in ok_cmds:
 for c in sync_cmds:
     for nm in [c.name] + alias_of.get(c.name, []):
         rows.append((nm, c.name, f'tcs_{c.name}'))
+for c in dlist:
+    for nm in [c.name] + alias_of.get(c.name, []):
+        rows.append((nm, c.name, f'tcd_{c.name}'))
 rows.sort()
 W('')
 W('const TcEnt tc_tab[] = {')
@@ -593,5 +619,5 @@ W(f'const int tc_ntab = {len(rows)};')
 W(f'const int tc_nok = {len(ok_cmds)}, tc_nsync = {len(sync_cmds)};')
 
 open(outp, 'w').write('\n'.join(out) + '\n')
-print(f'gen_tc: {len(ok_cmds)} comandos com cópia, {len(sync_cmds)} só direto, {len(order)} structs, {len(pnext_structs)} pNext', file=sys.stderr)
+print(f'gen_tc: {len(ok_cmds)} comandos com cópia, {len(sync_cmds)} só direto, {len(dlist)} destruições que drenam, {len(order)} structs, {len(pnext_structs)} pNext', file=sys.stderr)
 print('direto: ' + ' '.join(c.name for c in sync_cmds), file=sys.stderr)
