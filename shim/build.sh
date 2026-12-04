@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compila o vkshim v6.0 (HAL wrapper Vulkan + passes SPIR-V Mali) para arm64 Android.
+# Compila o vkshim v7.0 (HAL wrapper Vulkan + passes SPIR-V Mali) para arm64 Android.
 # Uso: shim/build.sh [saida] [module|portable]
 #   module   (padrão): HAL do módulo; abre /vendor/lib64/hw/vulkan.pixelbc.so e vulkan.r49.so
 #   portable: pacote importável; procura vulkan.pixelbc.so / vulkan.r49.so na pasta do pacote
@@ -20,13 +20,15 @@ clang   $CF -Wall -c hud.c -o "$O/hud.o"
 clang   $CF -Wall -c hudrp.c -o "$O/hudrp.o"
 clang   $CF -Wall -c compat.c -o "$O/compat.o"
 clang   $CF -Wall -c rpmerge.c -o "$O/rpmerge.o"
+clang   $CF -Wall -c tc.c -o "$O/tc.o"
+clang   $CF -Wall -Wno-unused-function -c tc_gen.c -o "$O/tc_gen.o"
 clang++ $CF -std=c++17 -fvisibility-inlines-hidden -I"$SPVT/include" -c spvfix.cpp -o "$O/spvfix.o"
 mkdir -p "$(dirname "$OUT")"
-clang++ -shared -o "$OUT" "$O/shim.o" "$O/clipcull.o" "$O/spvemu.o" "$O/hud.o" "$O/hudrp.o" "$O/compat.o" "$O/rpmerge.o" "$O/spvfix.o" \
+clang++ -shared -o "$OUT" "$O/shim.o" "$O/clipcull.o" "$O/spvemu.o" "$O/hud.o" "$O/hudrp.o" "$O/compat.o" "$O/rpmerge.o" "$O/tc.o" "$O/tc_gen.o" "$O/spvfix.o" \
   "$SPVT/build/source/opt/libSPIRV-Tools-opt.a" "$SPVT/build/source/libSPIRV-Tools.a" \
   -static-libstdc++ -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,--no-undefined \
   -Wl,-soname,"$SONAME" -Wl,-z,max-page-size=16384 -ldl -llog
 rm -rf "$O"
 llvm-strip --strip-unneeded "$OUT"
 patchelf --remove-rpath "$OUT"     # o RUNPATH do Termux não existe no namespace sphal
-echo "vkshim v6.0 ($MODE) -> $OUT"
+echo "vkshim v7.0 ($MODE) -> $OUT"

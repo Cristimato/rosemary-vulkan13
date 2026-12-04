@@ -65,7 +65,10 @@ static long long mono_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONI
 #include "clipcull.h"
 #include "spvemu.h"
 
-#define VKSHIM_VERSION "6.0"
+#define VKSHIM_VERSION "7.0"
+/* v7: fila de comandos (tc.c) */
+extern int tc_on, tc_pin, tc_spin_us;
+PFN_vkVoidFunction tc_wrap(const char *name, PFN_vkVoidFunction next);
 #ifndef BCN_DEFAULT
 #define BCN_DEFAULT 0
 #endif
@@ -157,6 +160,9 @@ static int set_key(const char *k, const char *v) {
     if (!strcmp(k, "fake")) { set_fake(v); return 1; }
     if (!strcmp(k, "hud")) { hud_on = on; return 1; }
     if (!strcmp(k, "merge")) { merge_on = on; return 1; }
+    if (!strcmp(k, "threaded")) { tc_on = on; return 1; }
+    if (!strcmp(k, "tc_pin")) { tc_pin = on; return 1; }
+    if (!strcmp(k, "tc_spin")) { tc_spin_us = atoi(v); if (tc_spin_us < 0) tc_spin_us = 0; if (tc_spin_us > 2000) tc_spin_us = 2000; return 1; }
     if (!strcmp(k, "waterfall")) { if (off) wf_on = 0; else if (on) wf_on = 1; return 1; }
     if (!strcmp(k, "aniso")) { smp_aniso = atoi(v); if (smp_aniso < 0) smp_aniso = -1; return 1; }
     if (!strcmp(k, "lodbias")) { smp_lodbias = (float)atof(v); return 1; }
@@ -198,7 +204,7 @@ static void load_config(void) {
     char *c = strchr(pkg, ':'); if (c) *c = 0;
     load_conf_file();
     static const char *keys[] = { "spv", "pcache", "clip", "clamp", "drawid", "errata", "nonsolid", "bcn", "fake", "hud", "waterfall",
-                                  "aniso", "lodbias", "mip", "fp16", "fps", "merge" };
+                                  "aniso", "lodbias", "mip", "fp16", "fps", "merge", "threaded", "tc_pin", "tc_spin" };
     char v[PROP_VALUE_MAX], name[64];
     if (prop("debug.vkshim", v) > 0) set_key("debug", v);
     for (unsigned i = 0; i < sizeof keys / sizeof *keys; i++) {
@@ -1859,6 +1865,21 @@ static VKAPI_ATTR VkResult VKAPI_CALL my_cfb(VkDevice d, const VkFramebufferCrea
     return r;
 }
 static VKAPI_ATTR void VKAPI_CALL my_dfb(VkDevice d, VkFramebuffer fb, const VkAllocationCallbacks *a) { hudrp_framebuffer_destroy(fb); rpm_fb_destroy(fb); real_dfb(d, fb, a); }
+/* MK-20 (v7): o r49 corrompe command buffers quando vkCmdBeginRenderPass roda em duas threads ao mesmo
+ * tempo, mesmo com pools e framebuffers separados (t7 T7_MT=1: 5 de 8 imagens erradas com 4 threads;
+ * só o Begin serializado basta: 10/10 certas). Com errata=1 todo Begin de render pass passa por um mutex
+ * global (≈60 por quadro: custo desprezível). BeginRendering entra junto por precaução. */
+static pthread_mutex_t mk20_mu = PTHREAD_MUTEX_INITIALIZER;
+static PFN_vkCmdBeginRenderPass drv_cbrp; static PFN_vkCmdBeginRenderPass2 drv_cbrp2; static PFN_vkCmdBeginRendering drv_cbr;
+static VKAPI_ATTR void VKAPI_CALL lk_cbrp(VkCommandBuffer cb, const VkRenderPassBeginInfo *bi, VkSubpassContents c) {
+    pthread_mutex_lock(&mk20_mu); drv_cbrp(cb, bi, c); pthread_mutex_unlock(&mk20_mu);
+}
+static VKAPI_ATTR void VKAPI_CALL lk_cbrp2(VkCommandBuffer cb, const VkRenderPassBeginInfo *bi, const VkSubpassBeginInfo *si) {
+    pthread_mutex_lock(&mk20_mu); drv_cbrp2(cb, bi, si); pthread_mutex_unlock(&mk20_mu);
+}
+static VKAPI_ATTR void VKAPI_CALL lk_cbr(VkCommandBuffer cb, const VkRenderingInfo *ri) {
+    pthread_mutex_lock(&mk20_mu); drv_cbr(cb, ri); pthread_mutex_unlock(&mk20_mu);
+}
 static VKAPI_ATTR void VKAPI_CALL my_cbrp(VkCommandBuffer cb, const VkRenderPassBeginInfo *bi, VkSubpassContents c) {
     hudrp_begin(bi->renderPass, bi->framebuffer, &bi->renderArea); tr_rp_begin(cb, bi->renderPass, bi->framebuffer, &bi->renderArea);
     if (merge_on) rpm_begin(cb, bi, c, 0); else real_cbrp(cb, bi, c);
@@ -2041,6 +2062,17 @@ static PFN_vkVoidFunction hook(const char *n, PFN_vkVoidFunction r) {
         HOOK("vkGetPhysicalDeviceMemoryProperties2", real_gpdmp2, my_gpdmp2)
         HOOK("vkGetPhysicalDeviceMemoryProperties2KHR", real_gpdmp2, my_gpdmp2)
     }
+    /* MK-20: Begin de render pass serializado; real_* passa a ser a versão com mutex (vale também para as
+       chamadas internas do rpmerge/erratas) */
+    if (errata_on || hud_on || merge_on) {
+        int rp1 = !strcmp(n, "vkCmdBeginRenderPass"), rp2 = !strcmp(n, "vkCmdBeginRenderPass2") || !strcmp(n, "vkCmdBeginRenderPass2KHR");
+        int rd = !strcmp(n, "vkCmdBeginRendering") || !strcmp(n, "vkCmdBeginRenderingKHR");
+        if (rp1) { drv_cbrp = (void *)r; real_cbrp = errata_on ? lk_cbrp : drv_cbrp;
+                   return (hud_on || merge_on) ? (PFN_vkVoidFunction)my_cbrp : (PFN_vkVoidFunction)real_cbrp; }
+        if (rp2) { drv_cbrp2 = (void *)r; real_cbrp2 = errata_on ? lk_cbrp2 : drv_cbrp2;
+                   return (hud_on || merge_on) ? (PFN_vkVoidFunction)my_cbrp2 : (PFN_vkVoidFunction)real_cbrp2; }
+        if (rd) { drv_cbr = (void *)r; real_cbr = errata_on ? lk_cbr : drv_cbr; return (PFN_vkVoidFunction)my_cbr; }
+    }
     /* dispositivo */
     HOOK("vkCreateShaderModule", real_csm, my_csm)
     HOOK("vkDestroyShaderModule", real_dsm, my_dsm)
@@ -2194,16 +2226,16 @@ static VKAPI_ATTR VkResult VKAPI_CALL my_ci(const VkInstanceCreateInfo *ci, cons
 static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL my_gdpa(VkDevice d, const char *name) {
     PFN_vkVoidFunction r = real_gdpa(d, name);
     if (r && !strcmp(name, "vkGetDeviceProcAddr")) return (PFN_vkVoidFunction)my_gdpa;
-    return hook(name, r);
+    return tc_wrap(name, hook(name, r));
 }
 
 static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL my_gipa(VkInstance inst, const char *name) {
     PFN_vkVoidFunction r = real_gipa(inst, name);
-    if (!r) return inst ? hook(name, r) : r;
+    if (!r) return inst ? tc_wrap(name, hook(name, r)) : r;
     if (!strcmp(name, "vkGetInstanceProcAddr")) return (PFN_vkVoidFunction)my_gipa;
     if (!strcmp(name, "vkGetDeviceProcAddr")) { real_gdpa = (PFN_vkGetDeviceProcAddr)r; return (PFN_vkVoidFunction)my_gdpa; }
     if (!strcmp(name, "vkCreateInstance")) { real_ci = (PFN_vkCreateInstance)r; return (PFN_vkVoidFunction)my_ci; }
-    return hook(name, r);
+    return tc_wrap(name, hook(name, r));
 }
 
 static VKAPI_ATTR VkResult VKAPI_CALL my_ci(const VkInstanceCreateInfo *ci, const VkAllocationCallbacks *a, VkInstance *out) {
@@ -2281,8 +2313,8 @@ static int my_open(const hw_module_t *mod, const char *id, hw_device_t **out) {
     my_dev.GetInstanceProcAddr = my_gipa;
     my_dev.CreateInstance = my_ci;
     *out = &my_dev.common;
-    LOGI("vkshim v%s sobre %s | fake=0x%x clip=%d clamp=%d drawid=%d wire=%d errata=%d spv=%d pcache=%d bcn=%d hud=%d debug=%d | aniso=%d lodbias=%.2f mip=%s fp16=%d fps=%d | %s%s%s",
-         VKSHIM_VERSION, hal, fake, clip_on, clamp_on, drawid_on, nonsolid_on, errata_on, spv_on, pcache_on, bcn_on, hud_on, dbg,
+    LOGI("vkshim v%s sobre %s | fake=0x%x clip=%d clamp=%d drawid=%d wire=%d errata=%d spv=%d pcache=%d bcn=%d hud=%d merge=%d threaded=%d debug=%d | aniso=%d lodbias=%.2f mip=%s fp16=%d fps=%d | %s%s%s",
+         VKSHIM_VERSION, hal, fake, clip_on, clamp_on, drawid_on, nonsolid_on, errata_on, spv_on, pcache_on, bcn_on, hud_on, merge_on, tc_on, dbg,
          smp_aniso, smp_lodbias, smp_mipnear ? "near" : "app", fp16_on, fps_cap, pkg,
          conf_used[0] ? " | conf " : "", conf_used);
     return 0;
@@ -2296,9 +2328,9 @@ __attribute__((visibility("default"))) hw_module_t HMI = {
     .hal_api_version = 0x0100,
     .id = "vulkan",
 #ifdef PORTABLE
-    .name = "vkshim v4.7 portatil (r49 wrapper)",
+    .name = "vkshim v" VKSHIM_VERSION " portatil (r49 wrapper)",
 #else
-    .name = "vkshim v4.7 (r49 wrapper)",
+    .name = "vkshim v" VKSHIM_VERSION " (r49 wrapper)",
 #endif
     .author = "rosemary",
     .methods = &my_methods,
