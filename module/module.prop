@@ -1,6 +1,6 @@
 id=vk49_g76
-name=Vulkan 1.3 r49p1 + vkshim v6.0 (Mali-G76)
-version=v6.0
-versionCode=60
+name=Vulkan 1.3 r49p1 + vkshim v7.0 (Mali-G76)
+version=v7.0
+versionCode=70
 author=Cristimato
-description=Vulkan 1.3 (blob r49p1) + vkshim v6.0: telemetria (HUD com render passes, trace de 1 quadro, malihw com contadores de hardware da GPU), junção de render passes por jogo (merge=1) e timestampPeriod corrigido; mais tudo da v5.0 (robustness2, push descriptors, descriptor indexing, draw_indirect_count, depthClamp exato, depth_clip_enable/control, multi draw, BC1-BC7, cache de pipelines) + desempenho por jogo no vkshim.conf: limitador de FPS com ritmo estável (fps=), samplers mais baratos (aniso=, mip=near, lodbias=), FP16 experimental (fp16=1), HUD (vkshim-hud). GLES continua r32p1.
+description=Vulkan 1.3 (blob r49p1) + vkshim v7.0: fila de comandos opcional (threaded=1 por jogo: o driver grava num núcleo A76 separado, -20% no tempo de quadro no probe tipo BT3) e errata MK-20 (render passes gravados em várias threads corrompiam no r49); mais tudo da v6.0 (telemetria, malihw, trace, junção de passes merge=1) e da v5.x (robustness2, push descriptors, descriptor indexing, depthClamp exato, BC1-BC7, cache de pipelines, limitador de FPS, samplers por jogo, HUD). GLES continua r32p1.

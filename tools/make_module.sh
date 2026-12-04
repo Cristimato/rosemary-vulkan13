@@ -1,5 +1,5 @@
 #!/bin/sh
-# Gera o zip instalável (KernelSU/Magisk) do módulo vk49_g76 (vkshim v6.0).
+# Gera o zip instalável (KernelSU/Magisk) do módulo vk49_g76 (vkshim v7.0).
 # Uso: tools/make_module.sh <Mali-r49p1-MT6768-v0.1.0.zip>
 # Saída: out/vk49_g76-<versão>-KSU.zip
 set -e
@@ -23,7 +23,7 @@ LIB=$WORK/mod/system/vendor/lib64
 # 2) blob r49p1 patchado (GPU-check + renomes)
 python3 -I "$ROOT/tools/patch_blob.py" "$WORK/donor" "$LIB"
 
-# 3) vkshim v4.7 como HAL (vulkan.mt6785.so é o nome que o loader procura) + PixelBC
+# 3) vkshim como HAL (vulkan.mt6785.so é o nome que o loader procura) + PixelBC
 sh "$ROOT/shim/build.sh" "$LIB/hw/vulkan.mt6785.so" module
 cp "$ROOT/deps/vulkan.pixelbc.so" "$LIB/hw/vulkan.pixelbc.so"
 cp "$ROOT/THIRD_PARTY.md" "$WORK/mod/"
