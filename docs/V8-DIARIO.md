@@ -102,6 +102,9 @@ Nenhuma diferença em 400 sequências em 4 configurações, nem em 200 com `afbc
 
 ## Em estudo
 
+- **Update-after-bind de buffers**: a Mali copia o descritor de buffer na hora do bind, então uma atualização feita depois se perde
+  (limite conhecido desde a v7). Com `threaded=1` o teste passa, mas só porque a fila atrasa a gravação; não é garantia. O plano é
+  guardar esses comandos numa área própria por command buffer e entregá-los ao r49 no envio. Ainda não foi implementado.
 - **GPU que desliga entre um envio e outro**: numa cena sintética em que o app faz pausas curtas, manter a GPU ligada
   (`power_policy=always_on`) baixou o quadro de 19,8 para 18,5 ms (mediana de 4 rodadas alternadas, sem sobreposição). Numa cena leve
   não houve diferença clara. O custo em bateria e calor não foi medido, e um jogo que ocupa a GPU o tempo todo não deve ganhar nada.
