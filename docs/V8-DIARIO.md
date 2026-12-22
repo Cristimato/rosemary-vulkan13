@@ -3,7 +3,7 @@
 > **Em andamento.** Este arquivo é atualizado conforme o trabalho avança. A v8 ainda não foi lançada:
 > a versão para instalar continua sendo a [v7.0](https://github.com/Cristimato/rosemary-vulkan13/releases/tag/v7.0).
 
-Última atualização: 21/12/2026
+Última atualização: 22/12/2026
 
 Todos os números vêm de testes sintéticos rodados no aparelho (Redmi Note 10S, Helio G95, Mali-G76).
 **Nenhum jogo foi testado com a v8 até agora.**
@@ -43,6 +43,25 @@ Cadeia de subpasses em 1920x1080, em que cada um lê o anterior (mediana de 3 ro
 
 O padrão continua ligado, porque um jogo limitado por memória ou calor pode preferir a economia de RAM. A chave serve para testar
 jogo a jogo, e só faz diferença em jogos que usam mais de um subpass.
+
+### Update-after-bind de buffers (`uab=0|1`, ligada)
+A Mali copia o descritor de buffer durante a gravação, então uma atualização feita depois do bind se perdia. Era um limite conhecido
+desde a v7, e motores no estilo do Direct3D 12 podem depender disso.
+
+Agora, a partir do primeiro bind desse tipo, os comandos ficam guardados e só vão para o driver no envio, quando vale o descritor final.
+Só entra em ação em apps que pedem esse recurso.
+
+| Teste `u8`, 9 casos, `threaded=0` | Antes | Agora |
+|---|---|---|
+| Corretos | 2 | 9 |
+
+- Os casos cobrem reenvio, secundários, reset do pool, uso simultâneo e 4 threads gravando enquanto outra envia do mesmo pool. Também
+  passam 9 de 9 com `threaded=1`, `auto` e com PixelBC.
+- Num modo de tortura que guarda **todos** os command buffers, os fuzzers não acharam diferença: 200 sequências de comandos em 3
+  configurações e 150 de imagens em 2.
+- Custo: cerca de 85 ns por comando guardado (5000 pares de push + dispatch: de 0,98 para 1,79 ms, somando gravação e envio).
+- A fila `threaded` também passou a copiar push descriptors, `vkCmdDrawMulti*EXT` e `vkCmdSetSampleMaskEXT`. Antes ela parava e
+  esperava em cada um. As cópias de push descriptor e multi-draw ainda não têm teste próprio.
 
 ### Vulkan 1.4
 - O driver anuncia Vulkan **1.4.278**. O blob r49p1 é 1.3, mas já traz as extensões que viraram núcleo no 1.4;
@@ -98,13 +117,10 @@ Nenhuma diferença em 400 sequências em 4 configurações, nem em 200 com `afbc
 - Testado em ambiente isolado, com boots simulados. **Ainda não foi testado em um boot real.**
 
 ### Regressão
-- 4 conjuntos de testes em 12 combinações (BC, fila, junção de passes): nenhum erro.
+- 4 conjuntos de testes em 12 combinações (BC, fila, junção de passes): nenhum erro e, desde 22/12, nenhum teste pulado.
 
 ## Em estudo
 
-- **Update-after-bind de buffers**: a Mali copia o descritor de buffer na hora do bind, então uma atualização feita depois se perde
-  (limite conhecido desde a v7). Com `threaded=1` o teste passa, mas só porque a fila atrasa a gravação; não é garantia. O plano é
-  guardar esses comandos numa área própria por command buffer e entregá-los ao r49 no envio. Ainda não foi implementado.
 - **GPU que desliga entre um envio e outro**: numa cena sintética em que o app faz pausas curtas, manter a GPU ligada
   (`power_policy=always_on`) baixou o quadro de 19,8 para 18,5 ms (mediana de 4 rodadas alternadas, sem sobreposição). Numa cena leve
   não houve diferença clara. O custo em bateria e calor não foi medido, e um jogo que ocupa a GPU o tempo todo não deve ganhar nada.
