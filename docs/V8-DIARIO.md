@@ -32,29 +32,39 @@ Todos os números vêm de testes sintéticos rodados no aparelho (Redmi Note 10S
 - Na v7 cada comando de outra thread esperava a fila inteira. Agora espera só o próprio command pool.
 - Com 4 threads gravando, a perda no tempo de gravação caiu de cerca de 31% para 6 a 9%.
 
+### `threaded=auto`
+- O driver alterna os dois modos por 2 segundos, mede o custo por comando e fica com o melhor. Mede de novo a cada 30 s.
+- É necessário porque a fila só ajuda quando gravar comandos é o gargalo. Tempo mediano do quadro no probe (3 rodadas):
+
+  | Cenário, 1 thread | sem fila | `threaded=1` |
+  |---|---|---|
+  | app com trabalho extra entre os passes | 20,2 ms | 16,4 ms |
+  | cena leve | 9,5 ms | 9,3 ms (varia: já foi pior) |
+
+- No primeiro cenário o `auto` ligou a fila em 3 de 3 rodadas e ficou em 16,3 a 16,7 ms. Com a CPU disputada por outro
+  processo, ele errou em 2 de 3 e ficou sem a fila (cerca de 21 ms).
+- Continua opcional, por jogo. O padrão é sem fila.
+
 ### Fuzzer diferencial
 - Gera sequências aleatórias de comandos e compara a imagem final com a do driver puro gravando em série.
-- Última rodada: 300 sequências em 4 configurações, nenhuma diferença. O driver puro, com várias threads, erra em algumas.
+- Fila e junção de passes: 300 sequências em 4 configurações, nenhuma diferença.
+- Fila ligando e desligando no meio da gravação: 400 sequências em 2 configurações, nenhuma diferença.
+- Mesmas sequências pelas funções novas do 1.4: 150 em 4 configurações, nenhuma diferença.
+- O driver puro, gravando com várias threads, erra em algumas.
 
-## Em teste
+### Módulo que monta sozinho
+- Não depende mais de metamódulo. Se faltar arquivo ou algo falhar, o driver de fábrica continua no lugar.
+- Trava: se o Android não terminar de abrir, o boot seguinte já usa o driver de fábrica.
+- Testado em ambiente isolado, com boots simulados. **Ainda não foi testado em um boot real.**
 
-- **`threaded=auto`**: o driver mede o custo por comando com e sem a fila e fica com o melhor. É necessário porque a
-  fila só ajuda quando gravar comandos é o gargalo. Tempo mediano do quadro no probe:
-
-  | Cenário | sem fila | `threaded=1` | `auto` |
-  |---|---|---|---|
-  | app com trabalho extra entre os passes, 1 thread | 18,9 ms | 15,9 ms | a medir |
-  | cena pesada, 1 thread | 12,4 ms | 13,1 ms | 12,2 ms |
-  | 4 threads gravando | 8,3 ms | 9,1 ms | 8,1 ms |
-
-  As duas últimas linhas são de uma rodada só; faltam repetições.
+### Regressão
+- 4 conjuntos de testes em 12 combinações (BC, fila, junção de passes): nenhum erro.
 
 ## A fazer
 
-- Módulo que monta os arquivos sozinho, com proteção: se o Android não terminar de abrir, ele se desliga na próxima vez.
-- Fuzzer com dynamic rendering, compute e as funções do 1.4.
-- Revisão geral do código e regressão completa.
-- Teste em jogos reais.
+- Instalar e testar um boot real.
+- Testar em jogos reais.
+- Lançar.
 
 ## Descartado
 
