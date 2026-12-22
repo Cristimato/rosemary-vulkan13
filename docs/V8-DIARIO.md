@@ -10,6 +10,24 @@ Todos os números vêm de testes sintéticos rodados no aparelho (Redmi Note 10S
 
 ## Pronto e testado
 
+### Compressão de imagem devolvida (AFBC)
+A Mali comprime as imagens em que desenha, o que poupa leitura e escrita na RAM. Descobrimos que o r49 **desliga** essa
+compressão quando a imagem é criada com `MUTABLE_FORMAT`. Em BGRA8, A2B10G10R10 e RGB565 ele faz isso mesmo que a lista de
+formatos mostre que a flag não serve para nada. É o padrão que se espera de jogos D3D rodando por DXVK.
+
+Desenhar numa imagem BGRA8 de 1920x1080 e amostrar dela, medido com os contadores de hardware da GPU:
+
+| | sem compressão | com compressão |
+|---|---|---|
+| passes por segundo | 657 | 1137 |
+| RAM lida | 4981 MB/s | 1435 MB/s |
+| RAM gravada | 5692 MB/s | 1603 MB/s |
+
+- `afbc=1` (padrão): retira a flag só quando a lista prova que é seguro. 24 combinações de formato conferidas, imagem final idêntica.
+- `afbc=2` (opcional): se o jogo não informa a lista, o driver observa uma sessão e comprime a partir da seguinte. Se o jogo pedir
+  outro formato depois, essa imagem pode aparecer errada até reabrir; o driver anota e não comprime mais aquele tipo.
+- Isto é um teste sintético, no melhor caso. O ganho num jogo depende de ele usar esse tipo de imagem.
+
 ### Vulkan 1.4
 - O driver anuncia Vulkan **1.4.278**. O blob r49p1 é 1.3, mas já traz as extensões que viraram núcleo no 1.4;
   o vkshim faz a ligação: structs de recursos e limites, nomes de função sem sufixo e ativação das extensões.
