@@ -1,5 +1,7 @@
 # rosemary-vulkan13
 
+> **v8.0 em desenvolvimento:** acompanhe em [docs/V8-DIARIO.md](docs/V8-DIARIO.md).
+
 **Vulkan 1.3 na Mali-G76 do POCO M5s / Redmi Note 10S (MT6785, "rosemary"), sem trocar o kernel.**
 
 > **English summary.** Open-source Vulkan 1.3 for the Mali-G76 in MediaTek MT6785 phones
