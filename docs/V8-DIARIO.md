@@ -26,6 +26,9 @@ Desenhar numa imagem BGRA8 de 1920x1080 e amostrar dela, medido com os contadore
 - `afbc=1` (padrão): retira a flag só quando a lista prova que é seguro. 24 combinações de formato conferidas, imagem final idêntica.
 - `afbc=2` (opcional): se o jogo não informa a lista, o driver observa uma sessão e comprime a partir da seguinte. Se o jogo pedir
   outro formato depois, essa imagem pode aparecer errada até reabrir; o driver anota e não comprime mais aquele tipo.
+- Corrigido em 21/12: no `afbc=2`, a compressão entrava no meio da primeira sessão, depois de 60 s. Agora só entra na abertura seguinte.
+- Conferido depois da mudança: fuzzer com 200 sequências em 3 configurações, sem diferença (feito antes dessa correção, que só
+  toca o `afbc=2`), e as 12 combinações da regressão, sem falha.
 - Isto é um teste sintético, no melhor caso. O ganho num jogo depende de ele usar esse tipo de imagem.
 
 ### Vulkan 1.4
@@ -86,4 +89,7 @@ Desenhar numa imagem BGRA8 de 1920x1080 e amostrar dela, medido com os contadore
 
 ## Descartado
 
+- **Comprimir a imagem que vai para a tela**: o gralloc entrega sem compressão os buffers que também vão para a tela, e desenhar e
+  amostrar neles custa 2,1 ms por pass em vez de 0,85 ms. Não vamos forçar: se o controlador de tela não ler AFBC, a imagem sai
+  corrompida ou a composição passa para a GPU. Buffers do gralloc usados só pela GPU já saem comprimidos.
 - **Filtrar estado repetido**: o r49 já faz quase todo esse trabalho; o ganho máximo seria de cerca de 0,4 µs por draw.
