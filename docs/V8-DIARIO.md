@@ -31,6 +31,19 @@ Desenhar numa imagem BGRA8 de 1920x1080 e amostrar dela, medido com os contadore
   toca o `afbc=2`), e as 12 combinações da regressão, sem falha.
 - Isto é um teste sintético, no melhor caso. O ganho num jogo depende de ele usar esse tipo de imagem.
 
+### Fusão de subpasses por jogo (`fusao=0|1`)
+O r49 junta subpasses num só trabalho da GPU. Descobrimos que isso é uma troca, e que com shaders leves ela sai cara em tempo.
+Cadeia de subpasses em 1920x1080, em que cada um lê o anterior (mediana de 3 rodadas, imagem final idêntica):
+
+| subpasses | com fusão (padrão) | sem fusão | RAM movida com / sem |
+|---|---|---|---|
+| 2 | 2,47 ms | 1,76 ms | 2 / 6 MB por quadro |
+| 6 | 7,71 ms | 5,72 ms | 4 / 20 MB por quadro |
+| 10 | 12,65 ms | 9,62 ms | 4 / 33 MB por quadro |
+
+O padrão continua ligado, porque um jogo limitado por memória ou calor pode preferir a economia de RAM. A chave serve para testar
+jogo a jogo, e só faz diferença em jogos que usam mais de um subpass.
+
 ### Vulkan 1.4
 - O driver anuncia Vulkan **1.4.278**. O blob r49p1 é 1.3, mas já traz as extensões que viraram núcleo no 1.4;
   o vkshim faz a ligação: structs de recursos e limites, nomes de função sem sufixo e ativação das extensões.
@@ -73,6 +86,12 @@ Desenhar numa imagem BGRA8 de 1920x1080 e amostrar dela, medido com os contadore
 - Mesmas sequências pelas funções novas do 1.4: 150 em 4 configurações, nenhuma diferença.
 - O driver puro, gravando com várias threads, erra em algumas.
 
+### Fuzzer de imagens (`i8`)
+O fuzzer de comandos não criava imagens `MUTABLE_FORMAT`, então não cobria a compressão devolvida. O `i8` cobre: formatos, tamanhos
+ímpares, mips, camadas, views UNORM/SRGB, desenho parcial, cópia, blit e clear, comparando cada pixel com o r49 puro.
+Nenhuma diferença em 400 sequências em 4 configurações, nem em 200 com `afbc=2` treinado e com PixelBC. A compressão foi devolvida a
+1000 imagens por configuração.
+
 ### Módulo que monta sozinho
 - Não depende mais de metamódulo. Se faltar arquivo ou algo falhar, o driver de fábrica continua no lugar.
 - Trava: se o Android não terminar de abrir, o boot seguinte já usa o driver de fábrica.
@@ -99,8 +118,8 @@ Desenhar numa imagem BGRA8 de 1920x1080 e amostrar dela, medido com os contadore
 ## Descartado
 
 - **Opções internas do r49** (`MALI_DFC_*`): testamos pilots, fusão de subpasses, eliminação de transações, warp throttling e envio
-  serializado. Nenhuma foi mais rápida que o padrão; `WARP_THROTTLING=1` foi cerca de 15% mais lenta. A fusão de subpasses ainda não
-  foi testada numa cena com vários subpasses.
+  serializado. Nenhuma foi mais rápida que o padrão; `WARP_THROTTLING=1` foi cerca de 15% mais lenta. A fusão de subpasses virou a
+  chave `fusao`, descrita acima.
 - **Remover as zeragens de memória do r49**: somam cerca de 3% da CPU e limpam estruturas internas do driver; o risco não compensa.
 - **Comprimir a imagem que vai para a tela**: o gralloc entrega sem compressão os buffers que também vão para a tela, e desenhar e
   amostrar neles custa 2,1 ms por pass em vez de 0,85 ms. Não vamos forçar: se o controlador de tela não ler AFBC, a imagem sai
