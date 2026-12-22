@@ -51,17 +51,18 @@ desde a v7, e motores no estilo do Direct3D 12 podem depender disso.
 Agora, a partir do primeiro bind desse tipo, os comandos ficam guardados e só vão para o driver no envio, quando vale o descritor final.
 Só entra em ação em apps que pedem esse recurso.
 
-| Teste `u8`, 9 casos, `threaded=0` | Antes | Agora |
+| Teste `u8`, 13 casos, `threaded=0` | Antes | Agora |
 |---|---|---|
-| Corretos | 2 | 9 |
+| Corretos | 4 | 13 |
 
-- Os casos cobrem reenvio, secundários, reset do pool, uso simultâneo e 4 threads gravando enquanto outra envia do mesmo pool. Também
-  passam 9 de 9 com `threaded=1`, `auto` e com PixelBC.
+- Os casos cobrem reenvio, secundários, reset do pool, uso simultâneo, push descriptors e 4 threads gravando enquanto outra envia do mesmo pool. Também
+  passam 13 de 13 com `threaded=1` e `auto`; os 9 casos sem push descriptor também passaram com PixelBC.
 - Num modo de tortura que guarda **todos** os command buffers, os fuzzers não acharam diferença: 200 sequências de comandos em 3
   configurações e 150 de imagens em 2.
 - Custo: cerca de 85 ns por comando guardado (5000 pares de push + dispatch: de 0,98 para 1,79 ms, somando gravação e envio).
 - A fila `threaded` também passou a copiar push descriptors, `vkCmdDrawMulti*EXT` e `vkCmdSetSampleMaskEXT`. Antes ela parava e
-  esperava em cada um. As cópias de push descriptor e multi-draw ainda não têm teste próprio.
+  esperava em cada um. A cópia de push descriptors foi testada destruindo
+  os dados logo após a chamada; multi-draw indexado e sample mask ainda não têm teste próprio.
 
 ### Vulkan 1.4
 - O driver anuncia Vulkan **1.4.278**. O blob r49p1 é 1.3, mas já traz as extensões que viraram núcleo no 1.4;
