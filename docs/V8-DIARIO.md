@@ -120,6 +120,14 @@ Nenhuma diferença em 400 sequências em 4 configurações, nem em 200 com `afbc
 ### Regressão
 - 4 conjuntos de testes em 12 combinações (BC, fila, junção de passes): nenhum erro e, desde 22/12, nenhum teste pulado.
 
+## Primeiro boot real (22/12)
+
+- Na primeira tentativa o módulo não montou: o `stat` do busybox usado pelo KernelSU no boot não entende `%C`. Corrigido com o `stat`
+  do sistema; no boot seguinte a v8 montou e o sistema passou a usá-la.
+- Com o driver instalado de verdade: um app comum cria um device Vulkan 1.4, o `v14f` passa em 12 de 12 e o `u8` em 13 de 13.
+- O `u8` falhava em cerca de 3% das execuções. Era erro do próprio teste (quatro threads alocando do mesmo descriptor pool sem
+  trava, o que o Vulkan proíbe). Corrigido: 0 falhas em 400 execuções, contra 13 em 400 antes.
+
 ## Em estudo
 
 - **GPU que desliga entre um envio e outro**: numa cena sintética em que o app faz pausas curtas, manter a GPU ligada
@@ -131,7 +139,6 @@ Nenhuma diferença em 400 sequências em 4 configurações, nem em 200 com `afbc
 
 ## A fazer
 
-- Instalar e testar um boot real.
 - Testar em jogos reais.
 - Lançar.
 
