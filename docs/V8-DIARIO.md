@@ -81,6 +81,15 @@ Desenhar numa imagem BGRA8 de 1920x1080 e amostrar dela, medido com os contadore
 ### Regressão
 - 4 conjuntos de testes em 12 combinações (BC, fila, junção de passes): nenhum erro.
 
+## Em estudo
+
+- **GPU que desliga entre um envio e outro**: numa cena sintética em que o app faz pausas curtas, manter a GPU ligada
+  (`power_policy=always_on`) baixou o quadro de 19,8 para 18,5 ms (mediana de 4 rodadas alternadas, sem sobreposição). Numa cena leve
+  não houve diferença clara. O custo em bateria e calor não foi medido, e um jogo que ocupa a GPU o tempo todo não deve ganhar nada.
+  É ajuste do sistema, não do driver, e continua no padrão.
+- **Thread de envio da Mali**: 52% do tempo de CPU dela é dentro do kernel (travas, mapeamento de memória e envio). O vkshim não
+  alcança essa parte; ela depende do kernel.
+
 ## A fazer
 
 - Instalar e testar um boot real.
@@ -89,6 +98,10 @@ Desenhar numa imagem BGRA8 de 1920x1080 e amostrar dela, medido com os contadore
 
 ## Descartado
 
+- **Opções internas do r49** (`MALI_DFC_*`): testamos pilots, fusão de subpasses, eliminação de transações, warp throttling e envio
+  serializado. Nenhuma foi mais rápida que o padrão; `WARP_THROTTLING=1` foi cerca de 15% mais lenta. A fusão de subpasses ainda não
+  foi testada numa cena com vários subpasses.
+- **Remover as zeragens de memória do r49**: somam cerca de 3% da CPU e limpam estruturas internas do driver; o risco não compensa.
 - **Comprimir a imagem que vai para a tela**: o gralloc entrega sem compressão os buffers que também vão para a tela, e desenhar e
   amostrar neles custa 2,1 ms por pass em vez de 0,85 ms. Não vamos forçar: se o controlador de tela não ler AFBC, a imagem sai
   corrompida ou a composição passa para a GPU. Buffers do gralloc usados só pela GPU já saem comprimidos.
